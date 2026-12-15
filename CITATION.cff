@@ -2,9 +2,12 @@ cff-version: 1.2.0
 message: "If you use this software or data, please cite it as below, and cite the article once it is published."
 title: "KurbanChain: Hyperledger Fabric traceability system for qurban (source code and benchmark data)"
 type: software
-version: 1.0.0
-date-released: 2026-10-29
+version: 1.1.0
+date-released: 2026-12-15
 license: MIT
+doi: 10.5281/zenodo.23763009
+repository-code: "https://github.com/missihikmatyar/Kurbanchain_Hyperledger"
+url: "https://github.com/missihikmatyar/Kurbanchain_Hyperledger"
 authors:
   - family-names: Hikmatyar
     given-names: Missi
@@ -19,11 +22,13 @@ abstract: >-
   KurbanChain is a permissioned-blockchain prototype on Hyperledger Fabric 2.5 that records the qurban
   (Eid al-Adha animal sacrifice) chain from the donor's wakalah contract and payment, through the
   animal's veterinary examination, share-quota assignment, slaughter within the program's time window and
-  attestation by a Shariah supervisor of another organization, to meat parcels with QR labels and their
+  attestation by an independent Shariah board in a third organization, to meat parcels with QR labels and their
   receipt by recipients identified only by keyed hashes. The repository contains the chaincode, the web
   application, scripts for a native (Docker-free) Fabric network, Hyperledger Caliper workloads, the raw
   results of every benchmark reported in the accompanying article, and scripts that summarize the results
-  and recreate the article's performance figures.
+  and recreate the article's performance figures. Version 1.1.0 adds the three-organization network,
+  the endorser clock check, a security test suite, per-program recipient keys, a PostgreSQL baseline, and
+  the revision benchmarks and analyses.
 keywords:
   - blockchain
   - Hyperledger Fabric
@@ -31,4 +36,5 @@ keywords:
   - traceability
   - design science research
   - performance evaluation
+  - security evaluation
   - Hyperledger Caliper

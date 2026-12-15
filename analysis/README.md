@@ -17,6 +17,18 @@ python3 analysis/make_figures.py
 | `summary_rounds.csv` | The same per-round values as one flat table (48 rounds) |
 | `figures/` | `fig3_throughput.png`, `fig4_latency.png`, `fig5_block.png`, `fig6_volume.png` |
 
+Revision files (version 1.1.0):
+
+| File | Contents |
+| --- | --- |
+| `operating_ranges.md` | Definitions (send rate, throughput, successful throughput, sustained rate, onset of saturation) and the operating range of each transaction type, from `summary_rounds.csv` |
+| `compare_orgs.py`, `v3_organizations.{csv,md}` | Two versus three organizations (AND and OutOf(2)), three runs each |
+| `compare_keys.py`, `v3_keys.{csv,md}` | Global versus per-program recipient keys, four runs, and the client-side key cost |
+| `compare_baseline.py`, `v3_baseline_pg.{csv,md}` | PostgreSQL baseline with signed requests and a hash-chained log: throughput, latency, CPU, audit cost, tampering scenarios |
+| `slr/` | Quality appraisal of the systematic review: rubric, matrix of 45 studies, blind second scoring pass, agreement (`kappa.py`, `kappa.md`), and a scoring sheet for a human second rater |
+| `fig1_architecture.py` | Architecture figure with three organizations (`figures/fig1_architecture.png`) |
+| `fig2_public_pages/` | Scripts that seed synthetic data on the three-organization network and capture the public pages (`figures/fig2_public_pages.png`) |
+
 Configuration keys: `main` = `v2-utama`, `naive` = `v2-naif`, `or` = `v2-or`, `block20` = `v2-blok-20-500ms`,
 `block100` = `v2-blok-100-500ms`, `saturation` = `v2-baca-jenuh`.
 

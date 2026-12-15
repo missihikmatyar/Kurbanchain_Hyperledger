@@ -1,10 +1,12 @@
 # KurbanChain
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23763009.svg)](https://doi.org/10.5281/zenodo.23763009)
+
 KurbanChain is a Hyperledger Fabric traceability system for qurban, the animal sacrifice of Eid al-Adha
 that many donors delegate to institutions. It records the whole chain on a permissioned ledger: the
 *wakalah* (agency) contract and payment, the animal and its veterinary examination, assignment of donors
 to an animal within its share quota, slaughter inside the program's time window, attestation by a Shariah
-supervisor from another organization, meat parcels with QR labels, and the receipt of each parcel by a
+supervisor from an independent third organization, meat parcels with QR labels, and the receipt of each parcel by a
 recipient whose national identity number is stored only as a keyed hash.
 
 This repository contains the source code, the network and benchmark scripts, the raw benchmark results,
@@ -12,6 +14,12 @@ and the analysis scripts behind the manuscript *KurbanChain: Design and Performa
 Hyperledger Fabric Traceability System for Qurban* (M. Hikmatyar, A. Sudiarjo, F. Ardigurnita;
 submitted to JOIV: International Journal on Informatics Visualization). An Indonesian version of this
 guide is in [`README.id.md`](README.id.md).
+
+## Version 1.1.0
+
+Version 1.1.0 adds the three-organization network with an independent Shariah board, the endorser clock
+check, a security test suite (62 tests), per-program recipient keys, coarser public pages, a PostgreSQL
+baseline, and the revision benchmarks and analyses. See [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Repository layout
 
@@ -142,8 +150,13 @@ The source code is released under the [MIT License](LICENSE). The benchmark resu
 
 ## Citation
 
-If you use this software or data, please cite it as described in [`CITATION.cff`](CITATION.cff), and
-cite the article once it is published.
+If you use this software or data, please cite the archived release, and cite the article once it is published:
+
+> M. Hikmatyar, A. Sudiarjo, and F. Ardigurnita, "KurbanChain: Hyperledger Fabric traceability system for qurban
+> (source code and benchmark data)," version 1.0.0, Zenodo, 2026, doi: 10.5281/zenodo.23763009.
+
+Repository: <https://github.com/missihikmatyar/Kurbanchain_Hyperledger>. Citation metadata are in
+[`CITATION.cff`](CITATION.cff).
 
 ## Acknowledgment
 

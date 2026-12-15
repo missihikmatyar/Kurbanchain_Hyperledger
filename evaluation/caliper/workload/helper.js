@@ -84,4 +84,9 @@ async function siapkanPaket(sutAdapter, pref, jumlahPaket) {
 
 const idPaket = (hewan, n) => `${hewan}-P${String(n).padStart(3, '0')}`;
 
-module.exports = { permintaan, kirimWajib, hexAcak, awalan, buatProgram, siapkanPaket, idPaket };
+// Turunan kunci penerima dari NIK, memakai modul aplikasi yang sama (app/src/kripto.js).
+const kripto = require('../../../app/src/kripto');
+const RAHASIA_UJI = 'rahasia-benchmark-bukan-produksi';
+const kunciPenerimaUji = (mode, nik, programId) => kripto.kunciPenerima(RAHASIA_UJI, nik, programId, { mode, cache: false });
+
+module.exports = { permintaan, kirimWajib, hexAcak, awalan, buatProgram, siapkanPaket, idPaket, kunciPenerimaUji };

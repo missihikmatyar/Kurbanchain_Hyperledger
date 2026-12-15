@@ -1,0 +1,26 @@
+[
+ {
+  "label": "uji-akad",
+  "beban": "akad",
+  "tps": 100,
+  "durasi": 5
+ },
+ {
+  "label": "uji-penerimaan",
+  "beban": "penerimaan",
+  "tps": 100,
+  "durasi": 5
+ },
+ {
+  "label": "uji-lacak",
+  "beban": "lacak",
+  "tps": 100,
+  "durasi": 5
+ },
+ {
+  "label": "uji-verifikasi",
+  "beban": "verifikasi",
+  "tps": 100,
+  "durasi": 5
+ }
+]

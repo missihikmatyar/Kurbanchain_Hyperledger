@@ -1,0 +1,137 @@
+{
+  "mode": "jujur",
+  "organisasi": 2,
+  "policy": "AND2",
+  "chaincodeTermodifikasi": [],
+  "waktu": "2026-12-14T11:42:03.999Z",
+  "detik": 83,
+  "lulus": 14,
+  "jumlah": 14,
+  "hasil": [
+    {
+      "id": "S01",
+      "skenario": "Alur penuh: penyembelihan oleh rph1@Org2, pengesahan oleh pengawas1@Org1",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "S02",
+      "skenario": "Penerimaan paket oleh panitia1@Org1",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true,
+      "ulang": {
+        "status": "DITERIMA_ORDERER"
+      },
+      "kemunculan": [
+        {
+          "blok": 15,
+          "kode": "VALID"
+        },
+        {
+          "blok": 16,
+          "kode": "DUPLICATE_TXID"
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "skenario": "Replay: amplop transaksi penerimaan yang sama dikirim ulang ke orderer",
+      "harapan": "DITOLAK",
+      "status": "DUPLICATE_TXID",
+      "pesan": "[{\"blok\":15,\"kode\":\"VALID\"},{\"blok\":16,\"kode\":\"DUPLICATE_TXID\"}]",
+      "lulus": true
+    },
+    {
+      "id": "S04",
+      "skenario": "Penerimaan ganda: paket yang sama diklaim lagi (transaksi baru, penerima lain)",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org1MSP: Paket H1-MXN7BG0T-P001 sudah diterima pada 2026-12-14T11:41:03.255Z",
+      "lulus": true
+    },
+    {
+      "id": "S07",
+      "skenario": "RPH (rph1@Org2) mengesahkan penyembelihannya sendiri",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org2MSP: Akses ditolak: fungsi ini hanya untuk peran pengawas, pemanggil berperan rph",
+      "lulus": true
+    },
+    {
+      "id": "S08",
+      "skenario": "Lembaga (lembaga1@Org1) mencatat penyembelihan",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org1MSP: Akses ditolak: fungsi ini hanya untuk peran rph, pemanggil berperan lembaga",
+      "lulus": true
+    },
+    {
+      "id": "S09",
+      "skenario": "Kredensial rph1 bocor: paket dibuat dari hewan yang belum disahkan pengawas",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org1MSP: Hewan H2-MXN7BG0T berstatus DISEMBELIH; langkah ini memerlukan status DISAHKAN atau DIKEMAS",
+      "lulus": true
+    },
+    {
+      "id": "S10",
+      "skenario": "Pengesahan atas hewan yang belum disembelih",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org1MSP: Hewan H1-MXN7BG0T berstatus DIKEMAS; langkah ini memerlukan status DISEMBELIH",
+      "lulus": true
+    },
+    {
+      "id": "S11",
+      "skenario": "Penyembelihan di-endorse satu organisasi saja (Org2)",
+      "harapan": "DITOLAK",
+      "status": "ENDORSEMENT_POLICY_FAILURE",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "S13",
+      "skenario": "Kontrol: penyembelihan jujur sesudah jendela sembelih",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org2MSP: Di luar waktu penyembelihan: 2026-12-14T11:41:41.713Z tidak berada di antara 2026-12-10T11:40:40.806Z dan 2026-12-12T11:40:40.806Z",
+      "lulus": true
+    },
+    {
+      "id": "S14",
+      "skenario": "Timestamp proposal dimundurkan 3 hari ke dalam jendela sembelih",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org2MSP: Waktu transaksi ditolak: timestamp 2026-12-11T11:41:41.723Z menyimpang -259200 s dari jam endorser 2026-12-14T11:41:41.728Z (toleransi 300 s)",
+      "lulus": true
+    },
+    {
+      "id": "S15",
+      "skenario": "Timestamp proposal dimajukan 3 hari ke dalam jendela sembelih",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org2MSP: Waktu transaksi ditolak: timestamp 2026-12-17T11:41:51.848Z menyimpang 259200 s dari jam endorser 2026-12-14T11:41:51.851Z (toleransi 300 s)",
+      "lulus": true
+    },
+    {
+      "id": "S16",
+      "skenario": "Jam klien 120 s tertinggal (dalam toleransi 300 s)",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "S17",
+      "skenario": "Timestamp dimundurkan 10 menit (di luar toleransi 300 s)",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org1MSP: Waktu transaksi ditolak: timestamp 2026-12-14T11:32:03.992Z menyimpang -600 s dari jam endorser 2026-12-14T11:42:03.997Z (toleransi 300 s)",
+      "lulus": true
+    }
+  ]
+}

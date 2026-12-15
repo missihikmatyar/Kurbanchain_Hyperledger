@@ -17,6 +17,7 @@
 #   ./jaringan-native.sh tunggu-discovery  # tunggu gossip/discovery melihat kedua org (otomatis setelah deploy)
 #   ./jaringan-native.sh status    # cek proses
 #   ./jaringan-native.sh turun     # hentikan semua proses dan hapus data
+#   ./jaringan-native.sh uji-lifecycle [keluaran.json]   # Org1+Org2 coba ubah definisi chaincode tanpa Org3 (ORGS=3)
 #
 # Variabel lingkungan:
 #   FABRIC_HOME   folder berisi bin/, config/, builders/ (bawaan: $HOME/fabric-bin)
@@ -25,6 +26,13 @@
 #   BATCH_WAKTU   BatchTimeout orderer (bawaan: 2s, sama dengan test-network)
 #   CC_POLICY     signature policy chaincode (bawaan: AND('Org1MSP.peer','Org2MSP.peer'))
 #   KURBAN_ABLASI_PENERIMAAN_NAIF=1  chaincode memakai varian naif catatPenerimaan (khusus uji ablasi MVCC)
+#   KURBAN_ABLASI_TANPA_CEK_WAKTU=1  chaincode tidak memeriksa kesegaran timestamp (khusus ablasi)
+#   ORGS          2 (bawaan) atau 3. Dengan 3, Org3 menampung pengawas syariah independen:
+#                 CA, peer, server chaincode, dan identitas sendiri; konsorsium.json versi tiga
+#                 organisasi (pengawas hanya sah dari Org3MSP); policy bawaan
+#                 AND('Org1MSP.peer','Org2MSP.peer','Org3MSP.peer'). Untuk uji negatif, CA Org1
+#                 dan Org2 juga menerbitkan identitas palsu1/palsu2 berperan pengawas.
+#   CURANG_ORGS   (khusus uji kolusi) nomor organisasi yang menjalankan chaincode termodifikasi
 
 set -euo pipefail
 
@@ -37,6 +45,24 @@ CC_NAME="${CC_NAME:-kurban}"
 CC_VERSION="${CC_VERSION:-1.0}"
 BATCH_MAKS="${BATCH_MAKS:-10}"
 BATCH_WAKTU="${BATCH_WAKTU:-2s}"
+# Perintah selain naik/semua memakai jumlah organisasi jaringan yang sedang berjalan.
+if [ -z "${ORGS:-}" ] && [ "${1:-}" != naik ] && [ "${1:-}" != semua ] && [ -f "${KERJA}/orgs" ]; then
+    ORGS="$(cat "${KERJA}/orgs")"
+fi
+ORGS="${ORGS:-2}"
+case "${ORGS}" in 2|3) ;; *) echo "ORGS harus 2 atau 3" >&2; exit 1 ;; esac
+DAFTAR_ORG="$(seq -s ' ' 1 "${ORGS}")"
+if [ "${ORGS}" = 3 ]; then
+    POLICY_BAWAAN="AND('Org1MSP.peer','Org2MSP.peer','Org3MSP.peer')"
+else
+    POLICY_BAWAAN="AND('Org1MSP.peer','Org2MSP.peer')"
+fi
+# Tata kelola (revisi JOIV, Reviewer A poin 8): dengan bawaan Fabric MAJORITY, dua dari tiga organisasi
+# bisa meng-commit definisi chaincode baru (mis. policy yang lebih longgar) tanpa organisasi ketiga.
+# Jaringan tiga organisasi karena itu memakai ALL untuk lifecycle dan admin aplikasi.
+# LIFECYCLE_POLICY="MAJORITY Endorsement" mengembalikan bawaan Fabric (untuk uji pembanding).
+LIFECYCLE_POLICY="${LIFECYCLE_POLICY:-$([ "${ORGS}" = 3 ] && echo 'ALL Endorsement' || echo 'MAJORITY Endorsement')}"
+APP_ADMINS_POLICY="${APP_ADMINS_POLICY:-$([ "${ORGS}" = 3 ] && echo 'ALL Admins' || echo 'MAJORITY Admins')}"
 ORG_DIR="${KERJA}/organizations"
 DATA="${KERJA}/data"
 LOG="${KERJA}/logs"
@@ -44,6 +70,12 @@ PID="${KERJA}/pids"
 
 info() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 gagal() { printf '\n\033[1;31mGAGAL: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# Port per organisasi: peer, CA, operations CA, server chaincode.
+port_peer() { case "$1" in 1) echo 7051 ;; 2) echo 9051 ;; 3) echo 11051 ;; esac; }
+port_ca() { case "$1" in 1) echo 7054 ;; 2) echo 8054 ;; 3) echo 11054 ;; esac; }
+port_ops_ca() { case "$1" in 1) echo 17054 ;; 2) echo 18054 ;; 3) echo 19054 ;; esac; }
+port_cc() { echo $((9990 + $1)); }
 
 siapkan_path() {
     [ -x "${FABRIC_HOME}/bin/peer" ] || gagal "Biner Fabric tidak ditemukan di ${FABRIC_HOME}/bin. Jalankan './jaringan-native.sh unduh'."
@@ -100,11 +132,36 @@ PeerOrgs:
     Template: {Count: 1, SANS: [localhost, 127.0.0.1]}
     Users: {Count: 1}
 EOF
+    if [ "${ORGS}" = 3 ]; then
+        cat >> "${KERJA}/crypto-config.yaml" <<EOF
+  - Name: Org3
+    Domain: org3.example.com
+    EnableNodeOUs: true
+    Template: {Count: 1, SANS: [localhost, 127.0.0.1]}
+    Users: {Count: 1}
+EOF
+    fi
     cryptogen generate --config="${KERJA}/crypto-config.yaml" --output="${ORG_DIR}" > /dev/null
 }
 
 tulis_configtx() {
     local o="${ORG_DIR}"
+    local org_aplikasi="*Org1, *Org2" org3=""
+    if [ "${ORGS}" = 3 ]; then
+        org_aplikasi="*Org1, *Org2, *Org3"
+        org3="
+  - &Org3
+    Name: Org3MSP
+    ID: Org3MSP
+    MSPDir: ${o}/peerOrganizations/org3.example.com/msp
+    Policies:
+      Readers: {Type: Signature, Rule: \"OR('Org3MSP.admin', 'Org3MSP.peer', 'Org3MSP.client')\"}
+      Writers: {Type: Signature, Rule: \"OR('Org3MSP.admin', 'Org3MSP.client')\"}
+      Admins: {Type: Signature, Rule: \"OR('Org3MSP.admin')\"}
+      Endorsement: {Type: Signature, Rule: \"OR('Org3MSP.peer')\"}
+    AnchorPeers:
+      - {Host: localhost, Port: 11051}"
+    fi
     mkdir -p "${KERJA}/configtx"
     cat > "${KERJA}/configtx/configtx.yaml" <<EOF
 Organizations:
@@ -138,7 +195,7 @@ Organizations:
       Admins: {Type: Signature, Rule: "OR('Org2MSP.admin')"}
       Endorsement: {Type: Signature, Rule: "OR('Org2MSP.peer')"}
     AnchorPeers:
-      - {Host: localhost, Port: 9051}
+      - {Host: localhost, Port: 9051}${org3}
 
 Capabilities:
   Channel: &ChannelCapabilities {V2_0: true}
@@ -150,8 +207,8 @@ Application: &ApplicationDefaults
   Policies:
     Readers: {Type: ImplicitMeta, Rule: "ANY Readers"}
     Writers: {Type: ImplicitMeta, Rule: "ANY Writers"}
-    Admins: {Type: ImplicitMeta, Rule: "MAJORITY Admins"}
-    LifecycleEndorsement: {Type: ImplicitMeta, Rule: "MAJORITY Endorsement"}
+    Admins: {Type: ImplicitMeta, Rule: "${APP_ADMINS_POLICY}"}
+    LifecycleEndorsement: {Type: ImplicitMeta, Rule: "${LIFECYCLE_POLICY}"}
     Endorsement: {Type: ImplicitMeta, Rule: "MAJORITY Endorsement"}
   Capabilities: *ApplicationCapabilities
 
@@ -191,7 +248,7 @@ Profiles:
       Capabilities: *OrdererCapabilities
     Application:
       <<: *ApplicationDefaults
-      Organizations: [*Org1, *Org2]
+      Organizations: [${org_aplikasi}]
       Capabilities: *ApplicationCapabilities
 EOF
     configtxgen -configPath "${KERJA}/configtx" -profile KurbanChannel -channelID "${CHANNEL}" \
@@ -271,7 +328,7 @@ naik_peer() {
 sebagai_admin() {
     # Set lingkungan CLI peer sebagai admin org $1.
     local n="$1" port
-    port=$([ "${n}" = 1 ] && echo 7051 || echo 9051)
+    port=$(port_peer "${n}")
     export FABRIC_CFG_PATH="${KERJA}/peercfg"
     export CORE_PEER_TLS_ENABLED=true
     export CORE_PEER_LOCALMSPID="Org${n}MSP"
@@ -282,7 +339,7 @@ sebagai_admin() {
 
 gabung_channel() {
     local n
-    for n in 1 2; do
+    for n in ${DAFTAR_ORG}; do
         sebagai_admin "${n}"
         peer channel join -b "${KERJA}/${CHANNEL}.block" >> "${LOG}/cli.log" 2>&1
     done
@@ -291,8 +348,8 @@ gabung_channel() {
 profil_koneksi() {
     # Profil koneksi seperti keluaran test-network (dipakai Caliper).
     local n port pem
-    for n in 1 2; do
-        port=$([ "${n}" = 1 ] && echo 7051 || echo 9051)
+    for n in ${DAFTAR_ORG}; do
+        port=$(port_peer "${n}")
         pem="$(sed 's/^/          /' "${ORG_DIR}/peerOrganizations/org${n}.example.com/tlsca/tlsca.org${n}.example.com-cert.pem")"
         cat > "${ORG_DIR}/peerOrganizations/org${n}.example.com/connection-org${n}.yaml" <<EOF
 name: kurbanchain-org${n}
@@ -326,18 +383,26 @@ identitas() {
     # peran yang diterbitkannya sah di MSP organisasi tersebut.
     info "Menerbitkan identitas peran beratribut kurban.role lewat Fabric CA"
     local n caport nama peran
-    for n in 1 2; do
-        caport=$([ "${n}" = 1 ] && echo 7054 || echo 8054)
+    for n in ${DAFTAR_ORG}; do
+        caport=$(port_ca "${n}")
         local orgdir="${ORG_DIR}/peerOrganizations/org${n}.example.com"
         mkdir -p "${KERJA}/ca/org${n}"
         jalankan "ca-org${n}" fabric-ca-server start -b admin:adminpw --home "${KERJA}/ca/org${n}" --port "${caport}" \
             --ca.certfile "${orgdir}/ca/ca.org${n}.example.com-cert.pem" --ca.keyfile "${orgdir}/ca/priv_sk" \
-            --operations.listenaddress "127.0.0.1:1${caport}"
+            --operations.listenaddress "127.0.0.1:$(port_ops_ca "${n}")"
         tunggu_port "${caport}" "ca-org${n}"
         export FABRIC_CA_CLIENT_HOME="${KERJA}/ca-client/org${n}"
         fabric-ca-client enroll -u "http://admin:adminpw@localhost:${caport}" >> "${LOG}/ca-client.log" 2>&1
         local daftar
-        if [ "${n}" = 1 ]; then daftar="lembaga1:lembaga panitia1:panitia pengawas1:pengawas"; else daftar="peternak1:peternak pemeriksa1:pemeriksa rph1:rph"; fi
+        if [ "${ORGS}" = 3 ]; then
+            # Tiga organisasi: pengawas di Org3. palsu1/palsu2 = sertifikat berperan pengawas yang
+            # diterbitkan CA lembaga (Org1) dan CA mitra (Org2) sendiri, untuk uji negatif.
+            case "${n}" in
+                1) daftar="lembaga1:lembaga panitia1:panitia palsu1:pengawas" ;;
+                2) daftar="peternak1:peternak pemeriksa1:pemeriksa rph1:rph palsu2:pengawas" ;;
+                3) daftar="pengawas1:pengawas" ;;
+            esac
+        elif [ "${n}" = 1 ]; then daftar="lembaga1:lembaga panitia1:panitia pengawas1:pengawas"; else daftar="peternak1:peternak pemeriksa1:pemeriksa rph1:rph"; fi
         for pasangan in ${daftar}; do
             nama="${pasangan%%:*}"
             peran="${pasangan##*:}"
@@ -352,7 +417,7 @@ identitas() {
         kill "$(cat "${PID}/ca-org${n}")" && rm -f "${PID}/ca-org${n}"
     done
     # Identitas publik (tanpa peran) memakai User1 dari cryptogen; aplikasi mencari cert.pem.
-    for n in 1 2; do
+    for n in ${DAFTAR_ORG}; do
         local u="${ORG_DIR}/peerOrganizations/org${n}.example.com/users/User1@org${n}.example.com/msp/signcerts"
         cp "${u}/User1@org${n}.example.com-cert.pem" "${u}/cert.pem"
     done
@@ -372,20 +437,57 @@ naik() {
     siapkan_cfg_peer
     naik_peer 1 7051 7052 9444 9991
     naik_peer 2 9051 9052 9445 9992
+    if [ "${ORGS}" = 3 ]; then naik_peer 3 11051 11052 9446 9993; fi
     info "Menggabungkan peer ke channel ${CHANNEL}"
     gabung_channel
     profil_koneksi
-    info "Jaringan berjalan. TEST_NETWORK_DIR=${KERJA}"
+    echo "${ORGS}" > "${KERJA}/orgs"
+    info "Jaringan ${ORGS} organisasi berjalan. TEST_NETWORK_DIR=${KERJA}"
+}
+
+sumber_chaincode() {
+    # Folder kode chaincode. Tiga organisasi memakai salinan dengan lib/konsorsium.json
+    # versi tiga organisasi (pengawas hanya sah dari Org3MSP).
+    if [ "${ORGS}" = 3 ]; then
+        echo "${KERJA}/chaincode-src"
+    else
+        echo "${KURBAN_DIR}/chaincode"
+    fi
+}
+
+siapkan_sumber_chaincode() {
+    [ -d "${KURBAN_DIR}/chaincode/node_modules" ] || (cd "${KURBAN_DIR}/chaincode" && npm install --no-audit --no-fund)
+    if [ "${ORGS}" = 3 ]; then
+        local src="${KERJA}/chaincode-src"
+        rm -rf "${src}" && mkdir -p "${src}"
+        (cd "${KURBAN_DIR}/chaincode" && cp -r index.js package.json lib "${src}/")
+        ln -s "${KURBAN_DIR}/chaincode/node_modules" "${src}/node_modules"
+        node -e '
+            const fs = require("fs");
+            const f = process.argv[1];
+            const k = JSON.parse(fs.readFileSync(f, "utf8"));
+            k.keterangan = "Konsorsium tiga organisasi: pengawas syariah independen di Org3.";
+            k.peranMsp.pengawas = ["Org3MSP"];
+            fs.writeFileSync(f, JSON.stringify(k, null, 2) + "\n");
+        ' "${src}/lib/konsorsium.json"
+    fi
 }
 
 jalankan_chaincode() {
-    # Server chaincode (CCaaS) untuk Org1 (9991) dan Org2 (9992). $1 = package ID.
-    local pkgid="$1" srv
-    info "Menjalankan server chaincode untuk Org1 (9991) dan Org2 (9992)"
-    [ -d "${KURBAN_DIR}/chaincode/node_modules" ] || (cd "${KURBAN_DIR}/chaincode" && npm install --no-audit --no-fund)
-    for srv in 9991 9992; do
-        (cd "${KURBAN_DIR}/chaincode" && CHAINCODE_SERVER_ADDRESS="127.0.0.1:${srv}" CHAINCODE_ID="${pkgid}" \
-            jalankan "chaincode-${srv}" node node_modules/.bin/fabric-chaincode-node server \
+    # Server chaincode (CCaaS), satu per organisasi: Org1 9991, Org2 9992, Org3 9993. $1 = package ID.
+    # CURANG_ORGS (khusus uji kolusi): nomor organisasi yang servernya menjalankan chaincode
+    # termodifikasi dari evaluation/native/curang (pemeriksaan peran dan waktu dilewati).
+    local pkgid="$1" srv n dir
+    info "Menjalankan server chaincode untuk ${ORGS} organisasi"
+    for n in ${DAFTAR_ORG}; do
+        srv=$(port_cc "${n}")
+        dir="$(sumber_chaincode)"
+        case " ${CURANG_ORGS:-} " in
+            *" ${n} "*) dir="${KURBAN_DIR}/evaluation/native/curang"; echo "  Org${n}: chaincode TERMODIFIKASI (uji kolusi)" ;;
+        esac
+        (cd "${dir}" && CHAINCODE_SERVER_ADDRESS="127.0.0.1:${srv}" CHAINCODE_ID="${pkgid}" \
+            KURBAN_SUMBER_CHAINCODE="$(sumber_chaincode)" \
+            jalankan "chaincode-${srv}" node "${KURBAN_DIR}/chaincode/node_modules/.bin/fabric-chaincode-node" server \
             --chaincode-address "127.0.0.1:${srv}" --chaincode-id "${pkgid}")
         tunggu_port "${srv}" "chaincode-${srv}"
     done
@@ -398,7 +500,7 @@ muat_ulang_chaincode() {
     export FABRIC_CFG_PATH="${KERJA}/peercfg"
     local pkgid srv
     pkgid="$(peer lifecycle chaincode calculatepackageid "${KERJA}/chaincode/${CC_NAME}.tar.gz")"
-    for srv in 9991 9992; do
+    for srv in 9991 9992 9993; do
         if [ -f "${PID}/chaincode-${srv}" ]; then
             kill "$(cat "${PID}/chaincode-${srv}")" 2>/dev/null || true
         fi
@@ -421,27 +523,26 @@ EOF
     export FABRIC_CFG_PATH="${KERJA}/peercfg"
     pkgid="$(peer lifecycle chaincode calculatepackageid "${paket}/${CC_NAME}.tar.gz")"
 
+    siapkan_sumber_chaincode
     jalankan_chaincode "${pkgid}"
 
     local od="${ORG_DIR}/ordererOrganizations/example.com/orderers/orderer.example.com"
-    local policy="${CC_POLICY:-AND('Org1MSP.peer','Org2MSP.peer')}"
-    local n
-    for n in 1 2; do
+    local policy="${CC_POLICY:-${POLICY_BAWAAN}}"
+    local n peers=()
+    for n in ${DAFTAR_ORG}; do
         sebagai_admin "${n}"
         info "Org${n}: install dan approve"
         peer lifecycle chaincode install "${paket}/${CC_NAME}.tar.gz" >> "${LOG}/cli.log" 2>&1
         peer lifecycle chaincode approveformyorg -o localhost:7050 --tls --cafile "${od}/tls/ca.crt" \
             --channelID "${CHANNEL}" --name "${CC_NAME}" --version "${CC_VERSION}" --package-id "${pkgid}" \
             --sequence 1 --signature-policy "${policy}" >> "${LOG}/cli.log" 2>&1
+        peers+=(--peerAddresses "localhost:$(port_peer "${n}")" --tlsRootCertFiles "${ORG_DIR}/peerOrganizations/org${n}.example.com/peers/peer0.org${n}.example.com/tls/ca.crt")
     done
     info "Commit definisi chaincode (policy ${policy})"
     sebagai_admin 1
     peer lifecycle chaincode commit -o localhost:7050 --tls --cafile "${od}/tls/ca.crt" \
         --channelID "${CHANNEL}" --name "${CC_NAME}" --version "${CC_VERSION}" --sequence 1 \
-        --signature-policy "${policy}" \
-        --peerAddresses localhost:7051 --tlsRootCertFiles "${ORG_DIR}/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" \
-        --peerAddresses localhost:9051 --tlsRootCertFiles "${ORG_DIR}/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" \
-        >> "${LOG}/cli.log" 2>&1
+        --signature-policy "${policy}" "${peers[@]}" >> "${LOG}/cli.log" 2>&1
     peer lifecycle chaincode querycommitted -C "${CHANNEL}" -n "${CC_NAME}"
     tunggu_discovery
     info "Chaincode siap. Aplikasi: TEST_NETWORK_DIR=${KERJA} HMAC_SECRET=... npm run start:fabric"
@@ -455,8 +556,8 @@ tunggu_discovery() {
     # policy". Tunggu sampai discovery di kedua peer melihat Org1 dan Org2.
     siapkan_path
     local n port u cfg i org
-    for n in 1 2; do
-        port=$([ "${n}" = 1 ] && echo 7051 || echo 9051)
+    for n in ${DAFTAR_ORG}; do
+        port=$(port_peer "${n}")
         u="${ORG_DIR}/peerOrganizations/org${n}.example.com/users/User1@org${n}.example.com/msp"
         cfg="${KERJA}/discover-org${n}.yaml"
         discover --configFile "${cfg}" \
@@ -465,13 +566,54 @@ tunggu_discovery() {
             --MSP "Org${n}MSP" saveConfig >> "${LOG}/cli.log" 2>&1
         for i in $(seq 1 45); do
             org=$(discover --configFile "${cfg}" endorsers --channel "${CHANNEL}" --server "localhost:${port}" \
-                --chaincode "${CC_NAME}" 2>/dev/null | grep -oE '"Org[12]MSP"' | sort -u | wc -l || true)
-            [ "${org}" = 2 ] && break
-            [ "${i}" = 45 ] && gagal "Service discovery di peer0.org${n} belum melihat kedua organisasi setelah 90 detik"
+                --chaincode "${CC_NAME}" 2>/dev/null | grep -oE '"Org[123]MSP"' | sort -u | wc -l || true)
+            [ "${org}" = "${ORGS}" ] && break
+            [ "${i}" = 45 ] && gagal "Service discovery di peer0.org${n} belum melihat ${ORGS} organisasi setelah 90 detik"
             sleep 2
         done
     done
-    info "Service discovery di kedua peer sudah melihat Org1 dan Org2"
+    info "Service discovery di semua peer sudah melihat ${ORGS} organisasi"
+}
+
+uji_lifecycle() {
+    # Org1 dan Org2 (tanpa Org3) mencoba meng-commit definisi chaincode baru dengan policy 2-dari-3.
+    # Diharapkan ditolak bila LifecycleEndorsement = ALL, berhasil bila MAJORITY.
+    siapkan_path
+    local keluaran="${1:-${KERJA}/uji-lifecycle.json}"
+    local od="${ORG_DIR}/ordererOrganizations/example.com/orderers/orderer.example.com"
+    local paket="${KERJA}/chaincode" pkgid n hasil pesan seq siap
+    local baru="OutOf(2,'Org1MSP.peer','Org2MSP.peer','Org3MSP.peer')"
+    [ "${ORGS}" = 3 ] || gagal "uji-lifecycle memerlukan jaringan tiga organisasi"
+    export FABRIC_CFG_PATH="${KERJA}/peercfg"
+    pkgid="$(peer lifecycle chaincode calculatepackageid "${paket}/${CC_NAME}.tar.gz")"
+    local peers=()
+    for n in 1 2; do
+        sebagai_admin "${n}"
+        peer lifecycle chaincode approveformyorg -o localhost:7050 --tls --cafile "${od}/tls/ca.crt" \
+            --channelID "${CHANNEL}" --name "${CC_NAME}" --version "${CC_VERSION}" --package-id "${pkgid}" \
+            --sequence 2 --signature-policy "${baru}" >> "${LOG}/cli.log" 2>&1
+        peers+=(--peerAddresses "localhost:$(port_peer "${n}")" --tlsRootCertFiles "${ORG_DIR}/peerOrganizations/org${n}.example.com/peers/peer0.org${n}.example.com/tls/ca.crt")
+    done
+    sebagai_admin 1
+    siap="$(peer lifecycle chaincode checkcommitreadiness --channelID "${CHANNEL}" --name "${CC_NAME}" \
+        --version "${CC_VERSION}" --sequence 2 --signature-policy "${baru}" --output json 2>&1 | tr -d '\n\t ')"
+    if peer lifecycle chaincode commit -o localhost:7050 --tls --cafile "${od}/tls/ca.crt" \
+        --channelID "${CHANNEL}" --name "${CC_NAME}" --version "${CC_VERSION}" --sequence 2 \
+        --signature-policy "${baru}" "${peers[@]}" > "${LOG}/lifecycle.log" 2>&1; then
+        hasil=COMMITTED
+    else
+        hasil=REJECTED
+    fi
+    sleep 3
+    pesan="$(tail -c 400 "${LOG}/lifecycle.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '"\n\t\\' "'   ")"
+    seq="$(peer lifecycle chaincode querycommitted -C "${CHANNEL}" -n "${CC_NAME}" --output json 2>/dev/null \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin)["sequence"])' 2>/dev/null || echo '?')"
+    cat > "${keluaran}" <<EOF
+{"lifecyclePolicy": "${LIFECYCLE_POLICY}", "organisasi": ${ORGS}, "policyAwal": "${CC_POLICY:-${POLICY_BAWAAN}}",
+ "percobaan": "Org1 dan Org2 approve dan commit definisi baru (sequence 2) dengan policy ${baru}, tanpa Org3",
+ "kesiapan": ${siap:-null}, "hasil": "${hasil}", "sequenceSetelah": "${seq}", "pesan": "${pesan}"}
+EOF
+    info "Uji lifecycle (${LIFECYCLE_POLICY}): ${hasil}, sequence setelah: ${seq}"
 }
 
 status() {
@@ -504,8 +646,9 @@ case "${1:-}" in
     deploy) deploy ;;
     muat-ulang-chaincode) muat_ulang_chaincode ;;
     tunggu-discovery) tunggu_discovery ;;
+    uji-lifecycle) uji_lifecycle "${2:-}" ;;
     semua) naik; deploy ;;
     status) status ;;
     turun) turun ;;
-    *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

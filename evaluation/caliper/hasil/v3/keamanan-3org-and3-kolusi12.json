@@ -1,0 +1,57 @@
+{
+  "mode": "kolusi",
+  "organisasi": 3,
+  "policy": "AND3",
+  "chaincodeTermodifikasi": [
+    1,
+    2
+  ],
+  "waktu": "2026-12-14T11:37:39.030Z",
+  "detik": 41,
+  "lulus": 4,
+  "jumlah": 4,
+  "hasil": [
+    {
+      "id": "K01",
+      "skenario": "Pengesahan palsu oleh palsu1@Org1, di-endorse Org1+Org2 yang menjalankan chaincode termodifikasi",
+      "harapan": "DITOLAK",
+      "status": "ENDORSEMENT_POLICY_FAILURE",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "K02",
+      "skenario": "Pengesahan palsu yang sama, endorsement juga diminta dari Org3",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org3MSP: Akses ditolak: peran pengawas hanya sah bila diterbitkan Org3MSP, sertifikat pemanggil dari Org1MSP",
+      "lulus": true
+    },
+    {
+      "id": "K01-status",
+      "skenario": "Status KH1-MXN76O6X setelah K01/K02 (dibaca dari peer Org3)",
+      "status": "DISEMBELIH"
+    },
+    {
+      "id": "K03",
+      "skenario": "Penyembelihan bertanggal mundur 3 hari, di-endorse Org1+Org2 yang menjalankan chaincode termodifikasi",
+      "harapan": "DITOLAK",
+      "status": "ENDORSEMENT_POLICY_FAILURE",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "K04",
+      "skenario": "Penyembelihan bertanggal mundur, endorsement juga diminta dari Org3",
+      "harapan": "DITOLAK",
+      "status": "DITOLAK_ENDORSEMENT",
+      "pesan": "Org3MSP: Waktu transaksi ditolak: timestamp 2026-12-11T11:37:39.008Z menyimpang -259200 s dari jam endorser 2026-12-14T11:37:39.015Z (toleransi 300 s)",
+      "lulus": true
+    },
+    {
+      "id": "K03-status",
+      "skenario": "Status KH2-MXN76O6X setelah K03",
+      "status": "DITETAPKAN"
+    }
+  ]
+}

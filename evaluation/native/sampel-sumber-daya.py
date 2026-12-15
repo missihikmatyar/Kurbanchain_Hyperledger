@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mencatat CPU dan memori proses Fabric (peer, orderer, chaincode) serta CPU host
+"""Mencatat CPU dan memori proses Fabric (peer, orderer, chaincode) atau baseline PostgreSQL serta CPU host
 dan steal time hypervisor setiap N detik ke CSV, sampai dihentikan (Ctrl+C / SIGTERM). Hanya membaca /proc.
 
     python3 sampel-sumber-daya.py keluaran.csv [interval_detik]
@@ -11,6 +11,10 @@ KELOMPOK = {
     'orderer': lambda cmd: cmd.split(' ')[0].endswith('orderer'),
     'chaincode': lambda cmd: 'fabric-chaincode-node server' in cmd,
     'caliper': lambda cmd: 'caliper' in cmd and 'node' in cmd,
+    # Baseline non-blockchain (evaluation/baseline-pg); baris bernilai nol saat menguji Fabric.
+    'postgres': lambda cmd: cmd.split(' ')[0].endswith('/postgres') or cmd.startswith('postgres:'),
+    'pg_server': lambda cmd: 'baseline-pg/server.js' in cmd,
+    'pg_beban': lambda cmd: 'baseline-pg/beban.js' in cmd,
 }
 TICK = os.sysconf('SC_CLK_TCK')
 HALAMAN = os.sysconf('SC_PAGE_SIZE')

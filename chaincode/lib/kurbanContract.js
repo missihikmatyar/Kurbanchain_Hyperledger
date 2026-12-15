@@ -201,6 +201,26 @@ class KurbanContract extends Contract {
         this.ablasiPenerimaanNaif = opsi.ablasiPenerimaanNaif !== undefined
             ? Boolean(opsi.ablasiPenerimaanNaif)
             : process.env.KURBAN_ABLASI_PENERIMAAN_NAIF === '1';
+        // Pemeriksaan kesegaran waktu di endorser (lihat util.wajibWaktuSegar). jamEndorser
+        // dapat diganti untuk pengujian; KURBAN_ABLASI_TANPA_CEK_WAKTU=1 mematikannya untuk
+        // ablasi yang meniru versi sebelumnya (timestamp klien diterima apa adanya).
+        this.jamEndorser = opsi.jamEndorser || (() => Date.now());
+        this.cekWaktu = opsi.cekWaktu !== undefined
+            ? Boolean(opsi.cekWaktu)
+            : process.env.KURBAN_ABLASI_TANPA_CEK_WAKTU !== '1';
+    }
+
+    /** Toleransi selisih timestamp transaksi dan jam endorser (konsorsium.json, bawaan 300 s). */
+    toleransiWaktuMs() {
+        const detik = Number(this.konsorsium.toleransiWaktuDetik);
+        return (Number.isFinite(detik) && detik > 0 ? detik : 300) * 1000;
+    }
+
+    /** Dipanggil di awal setiap fungsi tulis. */
+    _cekWaktu(ctx) {
+        if (this.cekWaktu) {
+            u.wajibWaktuSegar(ctx, this.jamEndorser(), this.toleransiWaktuMs());
+        }
     }
 
     /** Dipanggil runtime Fabric sebelum setiap fungsi transaksi. */
@@ -217,6 +237,7 @@ class KurbanContract extends Contract {
      * aturanHewanJson (opsional): penyesuaian umur minimal dan kuota per jenis.
      */
     async buatProgram(ctx, id, nama, tahunHijriah, mulaiSembelih, akhirSembelih, maksPaketPerPenerima, aturanHewanJson) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'lembaga');
         u.wajibId(id, 'ID program');
         await wajibBelumAda(ctx, T.PROGRAM, id);
@@ -249,6 +270,7 @@ class KurbanContract extends Contract {
      * nominal: rupiah; pembayaran sendiri terjadi di luar rantai.
      */
     async catatAkad(ctx, id, programId, pekurbanRef, jenisHewan, porsi, nominal) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'lembaga');
         u.wajibId(id, 'ID kurban');
         await wajibBelumAda(ctx, T.KURBAN, id);
@@ -275,6 +297,7 @@ class KurbanContract extends Contract {
 
     /** Konfirmasi pembayaran: ledger menyimpan hash bukti transfer, bukan berkasnya. */
     async konfirmasiPembayaran(ctx, kurbanId, buktiBayarHash) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'lembaga');
         const kurban = await wajibAda(ctx, T.KURBAN, kurbanId);
         wajibStatus(kurban, 'Kurban', SK.AKAD);
@@ -292,6 +315,7 @@ class KurbanContract extends Contract {
     // ===== Hewan ===========================================================
 
     async daftarkanHewan(ctx, id, programId, jenis, umurBulan, beratKg) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'peternak');
         u.wajibId(id, 'ID hewan');
         await wajibBelumAda(ctx, T.HEWAN, id);
@@ -328,6 +352,7 @@ class KurbanContract extends Contract {
 
     /** Hasil pemeriksaan kesehatan oleh dokter hewan. Hewan tidak layak boleh diperiksa ulang. */
     async catatPemeriksaan(ctx, hewanId, layak, catatan, buktiHash) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'pemeriksa');
         const hewan = await wajibAda(ctx, T.HEWAN, hewanId);
         wajibStatus(hewan, 'Hewan', SH.TERDAFTAR, SH.TIDAK_LAYAK);
@@ -348,6 +373,7 @@ class KurbanContract extends Contract {
 
     /** Menetapkan kurban (yang sudah lunas) ke seekor hewan yang layak dan porsinya masih cukup. */
     async tetapkanHewan(ctx, kurbanId, hewanId) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'lembaga');
         const kurban = await wajibAda(ctx, T.KURBAN, kurbanId);
         const hewan = await wajibAda(ctx, T.HEWAN, hewanId);
@@ -385,6 +411,7 @@ class KurbanContract extends Contract {
      * ledger menyimpan hash SHA-256 dan URI-nya.
      */
     async catatPenyembelihan(ctx, hewanId, lokasiRph, juruSembelih, buktiHash, buktiUri) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'rph');
         const hewan = await wajibAda(ctx, T.HEWAN, hewanId);
         wajibStatus(hewan, 'Hewan', SH.DITETAPKAN);
@@ -421,6 +448,7 @@ class KurbanContract extends Contract {
      * pengesah wajib berbeda dari identitas pencatat penyembelihan.
      */
     async sahkanPenyembelihan(ctx, hewanId, sesuai, catatan) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'pengawas');
         const hewan = await wajibAda(ctx, T.HEWAN, hewanId);
         wajibStatus(hewan, 'Hewan', SH.DISEMBELIH);
@@ -455,6 +483,7 @@ class KurbanContract extends Contract {
      * berurutan ({hewanId}-P001, ...) dan menjadi isi QR code.
      */
     async buatPaket(ctx, hewanId, jumlah, beratGram, titikDistribusi) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'panitia');
         const hewan = await wajibAda(ctx, T.HEWAN, hewanId);
         wajibStatus(hewan, 'Hewan', SH.DISAHKAN, SH.DIKEMAS);
@@ -498,6 +527,7 @@ class KurbanContract extends Contract {
      * hewan yang sama tidak saling bentrok (MVCC conflict).
      */
     async catatPenerimaan(ctx, paketId, penerimaKey, lokasi) {
+        this._cekWaktu(ctx);
         u.wajibPeran(ctx, 'panitia');
         const paket = await wajibAda(ctx, T.PAKET, paketId);
         if (paket.status === SP.DITERIMA) {
@@ -654,6 +684,26 @@ class KurbanContract extends Contract {
     }
 
     /** Verifikasi publik atas QR paket: asal hewan, penyembelihan, pengesahan, status. */
+    /**
+     * Kelayakan penerima dalam satu program: berapa paket yang sudah diterima kunci penerima ini
+     * dan batas programnya. Kunci penerima dihitung aplikasi dari NIK dengan kunci per program,
+     * sehingga kueri ini hanya berguna bagi pemegang kunci rahasia lembaga. Satu getState pada
+     * kunci komposit (program, penerima): biayanya tidak bergantung pada mode kunci.
+     */
+    async cekPenerima(ctx, programId, penerimaKey) {
+        u.wajibPeran(ctx, 'panitia', 'lembaga');
+        u.wajibHash(penerimaKey, 'penerimaKey');
+        const program = await wajibAda(ctx, T.PROGRAM, programId);
+        const data = await ctx.stub.getState(kunci(ctx, T.PENERIMA, [programId, penerimaKey]));
+        const jumlah = data && data.length > 0 ? JSON.parse(Buffer.from(data).toString('utf8')).paket.length : 0;
+        return u.stableStringify({
+            programId,
+            jumlahPaket: jumlah,
+            batas: program.maksPaketPerPenerima,
+            bolehMenerima: jumlah < program.maksPaketPerPenerima,
+        });
+    }
+
     async verifikasiPaket(ctx, paketId) {
         const paket = await wajibAda(ctx, T.PAKET, paketId);
         const hewan = await wajibAda(ctx, T.HEWAN, paket.hewanId);

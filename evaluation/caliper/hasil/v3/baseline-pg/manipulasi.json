@@ -1,0 +1,250 @@
+{
+ "waktu": "2026-12-14T17:50:00.997Z",
+ "biayaAudit": [
+  {
+   "konfigurasi": "rantai hash saja",
+   "ulangan": 1,
+   "entri": 191814,
+   "ms": 1170.9434390000001,
+   "msBaca": 770.6088919999995,
+   "msHash": 363.16296000001665,
+   "msTtd": 0,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai hash saja",
+   "ulangan": 2,
+   "entri": 191814,
+   "ms": 1078.239612,
+   "msBaca": 697.8095120000005,
+   "msHash": 340.5881779999738,
+   "msTtd": 0,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai hash saja",
+   "ulangan": 3,
+   "entri": 191814,
+   "ms": 1042.3586500000001,
+   "msBaca": 654.2699130000001,
+   "msHash": 349.09612099999777,
+   "msTtd": 0,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan",
+   "ulangan": 1,
+   "entri": 191814,
+   "ms": 20261.259338,
+   "msBaca": 773.5272740000019,
+   "msHash": 537.1260639996967,
+   "msTtd": 18840.015106000927,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan",
+   "ulangan": 2,
+   "entri": 191814,
+   "ms": 19260.002424000002,
+   "msBaca": 692.6382370000028,
+   "msHash": 439.9852079987286,
+   "msTtd": 18027.726777002255,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan",
+   "ulangan": 3,
+   "entri": 191814,
+   "ms": 19710.233141999997,
+   "msBaca": 726.3122959999964,
+   "msHash": 482.14780600157974,
+   "msTtd": 18418.855446001253,
+   "msReplay": 0,
+   "msBanding": 0,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan + replay state",
+   "ulangan": 1,
+   "entri": 191814,
+   "ms": 20418.204658000002,
+   "msBaca": 771.8595019999339,
+   "msHash": 478.0033649987745,
+   "msTtd": 17854.53658300379,
+   "msReplay": 557.3819720029496,
+   "msBanding": 655.1066310000024,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan + replay state",
+   "ulangan": 2,
+   "entri": 191814,
+   "ms": 21012.005053999994,
+   "msBaca": 727.0290310000128,
+   "msHash": 494.5062480008346,
+   "msTtd": 18360.131229998253,
+   "msReplay": 613.0934489976062,
+   "msBanding": 707.7096569999994,
+   "temuan": 0
+  },
+  {
+   "konfigurasi": "rantai + tanda tangan + replay state",
+   "ulangan": 3,
+   "entri": 191814,
+   "ms": 20476.927071,
+   "msBaca": 713.8066549999785,
+   "msHash": 480.40099400012696,
+   "msTtd": 17927.072422999947,
+   "msReplay": 575.8577499991079,
+   "msBanding": 681.3484299999982,
+   "temuan": 0
+  }
+ ],
+ "skenario": [
+  {
+   "kode": "M1",
+   "nama": "Ubah state langsung: paket belum diterima ditandai DITERIMA (tanpa entri log)",
+   "detail": {
+    "target": "Bmxnjz2ym-W0-R7-H-P1501"
+   },
+   "terdeteksi": true,
+   "tahapPendeteksi": [
+    "replay state"
+   ],
+   "contohTemuan": [
+    {
+     "tahap": "replay state",
+     "seq": null,
+     "pesan": "1 baris paket tidak sesuai log (mis. Bmxnjz2ym-W0-R7-H-P1501)"
+    }
+   ],
+   "denganJangkar": null
+  },
+  {
+   "kode": "M2",
+   "nama": "Ubah isi entri log (kunci penerima) tanpa menghitung ulang hash",
+   "detail": {
+    "seq": 191234
+   },
+   "terdeteksi": true,
+   "tahapPendeteksi": [
+    "rantai",
+    "tanda tangan",
+    "replay state"
+   ],
+   "contohTemuan": [
+    {
+     "tahap": "rantai",
+     "seq": 191234,
+     "pesan": "hash entri tidak cocok"
+    },
+    {
+     "tahap": "tanda tangan",
+     "seq": 191234,
+     "pesan": "tanda tangan aktor tidak sah"
+    },
+    {
+     "tahap": "rantai",
+     "seq": 191235,
+     "pesan": "hash_sebelum tidak cocok"
+    }
+   ],
+   "denganJangkar": null
+  },
+  {
+   "kode": "M3",
+   "nama": "Ubah isi entri log lalu menghitung ulang rantai hash dan kepala",
+   "detail": {
+    "seq": 191234,
+    "dihashUlang": 581
+   },
+   "terdeteksi": true,
+   "tahapPendeteksi": [
+    "tanda tangan"
+   ],
+   "contohTemuan": [
+    {
+     "tahap": "tanda tangan",
+     "seq": 191234,
+     "pesan": "tanda tangan aktor tidak sah"
+    }
+   ],
+   "denganJangkar": null
+  },
+  {
+   "kode": "M4",
+   "nama": "Sisipkan entri palsu (penerimaan fiktif) dengan tanda tangan karangan, rantai dan state disesuaikan",
+   "detail": {
+    "target": "Bmxnjz2ym-W0-R7-H-P1501"
+   },
+   "terdeteksi": true,
+   "tahapPendeteksi": [
+    "tanda tangan"
+   ],
+   "contohTemuan": [
+    {
+     "tahap": "tanda tangan",
+     "seq": 191815,
+     "pesan": "tanda tangan aktor tidak sah"
+    }
+   ],
+   "denganJangkar": null
+  },
+  {
+   "kode": "M5",
+   "nama": "Hapus satu penerimaan sah (entri log + efek state), nomor urut dan rantai hash dihitung ulang",
+   "detail": {
+    "seq": 191234,
+    "dihashUlang": 580
+   },
+   "terdeteksi": false,
+   "tahapPendeteksi": [],
+   "contohTemuan": [],
+   "denganJangkar": {
+    "terdeteksi": true,
+    "tahapPendeteksi": [
+     "jangkar"
+    ],
+    "contohTemuan": [
+     {
+      "tahap": "jangkar",
+      "seq": 191814,
+      "pesan": "log lebih pendek dari jangkar eksternal"
+     }
+    ]
+   }
+  }
+ ],
+ "server": [
+  {
+   "kode": "M6",
+   "nama": "Replay permintaan bertanda tangan yang sama",
+   "sah": true,
+   "ditolak": true,
+   "pesan": "Permintaan yang sama sudah pernah dicatat (replay)"
+  },
+  {
+   "kode": "M7",
+   "nama": "Permintaan dengan waktu 10 menit lalu (di luar toleransi 300 s)",
+   "ditolak": true,
+   "pesan": "Waktu permintaan di luar toleransi"
+  },
+  {
+   "kode": "M8",
+   "nama": "Klaim identitas aktor lain (panitia menandatangani sebagai lembaga)",
+   "ditolak": true,
+   "pesan": "Tanda tangan tidak sah"
+  }
+ ],
+ "auditAkhirBersih": true
+}

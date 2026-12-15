@@ -158,3 +158,47 @@ Ringkasan (rata-rata dan interval kepercayaan 95%) serta Gambar 3–6 naskah dib
 python3 analysis/summarize.py       # dari akar repositori
 python3 analysis/make_figures.py
 ```
+
+## Eksperimen revisi JOIV ronde 1 (v3, 14 Desember 2026)
+
+Menjawab Reviewer A poin 1, 5, 12 dan Reviewer B poin 6c, 7, 8, 10. Hasil di `caliper/hasil/v3/`.
+
+```bash
+export FABRIC_HOME=$HOME/fabric-bin KERJA=$HOME/kurbanchain-native
+cd evaluation/native
+bash jalankan-revisi-3.sh               # keamanan, kinerja 2 org, 3 org AND, 3 org OutOf(2), kunci
+cd ../.. && python3 analysis/compare_orgs.py && python3 analysis/compare_keys.py
+# baseline non-blockchain (jaringan Fabric harus mati), lihat baseline-pg/README.md
+PGHOST=/tmp PGPORT=5433 PGUSER=postgres bash evaluation/baseline-pg/jalankan-baseline.sh
+python3 analysis/compare_baseline.py
+```
+
+- **Tiga organisasi.** `ORGS=3 bash network/native/jaringan-native.sh semua` menambah Org3 (CA 11054,
+  peer 11051, server chaincode 9993, identitas `pengawas1`) dan memakai `konsorsium.json` versi tiga
+  organisasi (pengawas hanya sah dari Org3MSP). Policy bawaan AND(Org1, Org2, Org3). CA Org1 dan Org2
+  juga menerbitkan `palsu1` dan `palsu2` berperan pengawas untuk uji negatif.
+- **Pemeriksaan waktu di endorser.** Setiap fungsi tulis menolak timestamp proposal yang menyimpang lebih
+  dari `toleransiWaktuDetik` (300 s, di `konsorsium.json`) dari jam peer yang meng-endorse.
+  `KURBAN_ABLASI_TANPA_CEK_WAKTU=1` mematikannya untuk ablasi.
+- **Uji keamanan.** `uji-keamanan.js` menjalankan satu proses klien per organisasi (`klien-org.js`) yang
+  hanya memegang kunci organisasinya. Mode `jujur`, `kolusi` (peer organisasi di `CURANG_ORGS` menjalankan
+  chaincode termodifikasi dari `native/curang/`), dan `ablasi`. Hasil: `hasil/v3/keamanan-*.json`.
+- **Kinerja.** `benchmarks/kurban-v3-organisasi.yaml` (14 ronde 60 s dari uji utama v2), 3 ulangan untuk
+  2 org AND(1,2), 3 org AND(1,2,3), dan 3 org OutOf(2,3) pada mesin yang sama. Hasil:
+  `hasil/v3/kinerja-*/` dan ringkasan `analysis/v3_organizations.{csv,md}`.
+- **Tata kelola lifecycle (A8).** Jaringan tiga organisasi memakai `LifecycleEndorsement` dan `Admins` aplikasi = ALL
+  (bawaan Fabric MAJORITY). `jaringan-native.sh uji-lifecycle` membuat Org1 dan Org2 mencoba meng-commit definisi
+  chaincode baru (policy 2-dari-3) tanpa Org3: ditolak dengan ALL, berhasil dengan MAJORITY
+  (`LIFECYCLE_POLICY="MAJORITY Endorsement"`). Hasil: `hasil/v3/keamanan-3org-lifecycle-{all,majority}.json`.
+- **Halaman publik (A7).** Untuk peran publik, `verifikasiPaket` dan `lacakKurban` hanya menampilkan tanggal penerimaan
+  (tanpa jam) dan tidak menampilkan lokasi penyerahan; `PUBLIK_RINCI=1` menonaktifkannya.
+- **Kunci penerima per program (B6c).** `app/src/kripto.js` menurunkan K_p = HKDF-SHA256(rahasia lembaga,
+  info = ID program) lalu HMAC(K_p, NIK); `KUNCI_PENERIMA=global` mengembalikan perilaku v1.0. Chaincode
+  menambah kueri `cekPenerima(programId, penerimaKey)`. `native/uji-kunci-program.js` mengukur biaya di
+  klien dan keterkaitan lintas program; `benchmarks/kurban-v3-kunci.yaml` membandingkan mode `global` dan
+  `program` (tanpa cache) pada penerimaan (100/150 tps) dan `cekPenerima` (200/400 tps), 4 ulangan dengan
+  urutan ronde A/B bergantian (`kurban-v3-kunci.yaml`, `kurban-v3-kunci-b.yaml`) agar efek urutan seimbang.
+  Hasil: `hasil/v3/kunci-mikro.json`, `hasil/v3/kinerja-2org-kunci/`, `analysis/v3_keys.{csv,md}`.
+- **Baseline non-blockchain (B10).** `baseline-pg/`: PostgreSQL 16 + permintaan bertanda tangan ECDSA per
+  aktor + log append-only berantai hash, beban setara Caliper di VM yang sama, ditambah uji biaya audit dan
+  manipulasi oleh operator basis data. Hasil: `hasil/v3/baseline-pg/`, `analysis/v3_baseline_pg.{csv,md}`.

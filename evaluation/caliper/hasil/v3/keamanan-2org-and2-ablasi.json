@@ -1,0 +1,33 @@
+{
+  "mode": "ablasi",
+  "organisasi": 2,
+  "policy": "AND2",
+  "chaincodeTermodifikasi": [],
+  "waktu": "2026-12-14T11:42:34.894Z",
+  "detik": 29,
+  "lulus": 2,
+  "jumlah": 2,
+  "hasil": [
+    {
+      "id": "A01",
+      "skenario": "Tanpa pemeriksaan waktu: penyembelihan bertanggal mundur 3 hari ke dalam jendela",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "A02",
+      "skenario": "Tanpa pemeriksaan waktu: penyembelihan bertanggal maju 3 hari ke dalam jendela",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "A01-status",
+      "skenario": "Status AH1-MXN7DA1I dan AH2-MXN7DA1I",
+      "status": "DISEMBELIH, DISEMBELIH"
+    }
+  ]
+}

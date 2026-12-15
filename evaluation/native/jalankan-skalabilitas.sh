@@ -8,6 +8,7 @@
 #   ./jalankan-skalabilitas.sh 3 bawaan
 #   BATCH_MAKS=100 BATCH_WAKTU=500ms ./jalankan-skalabilitas.sh 3 blok-besar benchmarks/kurban-skalabilitas-tulis.yaml
 #   HANYA="2" ./jalankan-skalabilitas.sh 3 bawaan     # ulangi ulangan ke-2 saja, lalu rekap ulang
+#   ORGS=3 CALIPER_NET=kurban-network-3org.yaml KURBAN_MSP_PENGAWAS=Org3MSP ./jalankan-skalabilitas.sh 3 label  # tiga organisasi
 #
 # Ulangan yang rondenya gagal (mis. jaringan belum siap) dicoba sekali lagi
 # pada jaringan baru. Hasil: evaluation/caliper/hasil/<label>/ (ulanganN.html,
@@ -30,7 +31,7 @@ satu_ulangan() {
     local i="$1" sampler
     bash "${JARINGAN}" turun > /dev/null 2>&1 || true
     bash "${JARINGAN}" semua > "${OUT}/jaringan${i}.log" 2>&1 || return 1
-    sed "s#__TN__#${KERJA}#g" "${CAL}/networks/kurban-network.yaml" > "${CAL}/networks/kurban-network.local.yaml"
+    sed "s#__TN__#${KERJA}#g" "${CAL}/networks/${CALIPER_NET:-kurban-network.yaml}" > "${CAL}/networks/kurban-network.local.yaml"
     python3 "${DIR}/sampel-sumber-daya.py" "${OUT}/sumber${i}.csv" "${SAMPEL_INTERVAL:-1}" &
     sampler=$!
     rm -f "${OUT}/ulangan${i}.html"

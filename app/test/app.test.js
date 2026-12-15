@@ -61,21 +61,33 @@ test('alur penuh lewat HTTP: NIK dan kontak tidak pernah masuk ledger', async ()
             assert.equal(r.status, 200, `${fn}: ${JSON.stringify(r.data)}`);
         }
 
-        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P001', nik: '3206 0101 0101 0001', lokasi: 'RW 01' });
+        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P001', nik: '3206 0101 0101 0001', lokasi: 'RW 01', programId: 'P1' });
         assert.equal(r.status, 200, JSON.stringify(r.data));
-        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '3206010101010001', lokasi: 'RW 01' });
+        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '3206010101010001', lokasi: 'RW 01', programId: 'P1' });
         assert.equal(r.status, 400);
         assert.match(r.data.galat, /batas program 1 paket/);
-        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '12345', lokasi: '' });
+        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '12345', lokasi: '', programId: 'P1' });
         assert.equal(r.status, 400);
         assert.match(r.data.galat, /16 digit/);
-        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '3206010101010002', lokasi: '' });
+        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '3206010101010002', lokasi: '', programId: 'P1' });
         assert.equal(r.status, 200);
+
+        r = await panggil('POST', '/api/penerimaan/cek', { nik: '3206010101010001', programId: 'P1' });
+        assert.deepEqual(r.data, { programId: 'P1', jumlahPaket: 1, batas: 1, bolehMenerima: false });
+        r = await panggil('POST', '/api/penerimaan/cek', { nik: '3206010101010003', programId: 'P1' });
+        assert.equal(r.data.bolehMenerima, true);
+        r = await panggil('POST', '/api/penerimaan', { paketId: 'KMB-1-P002', nik: '3206010101010003', lokasi: '' });
+        assert.equal(r.status, 400);
+        assert.match(r.data.galat, /ID program wajib/);
 
         r = await kueri(panggil, 'lacakKurban', ['KRB-1']);
         assert.equal(r.data.kurban.status, 'SELESAI');
         r = await kueri(panggil, 'verifikasiPaket', ['KMB-1-P002']);
         assert.equal(r.data.valid, true);
+        assert.match(r.data.paket.diterimaPada, /^\d{4}-\d{2}-\d{2}$/, 'halaman publik hanya menampilkan tanggal');
+        assert.equal(r.data.paket.lokasiPenerimaan, null, 'lokasi penyerahan tidak dipublikasikan');
+        r = await panggil('GET', `/api/kueri/verifikasiPaket?peran=panitia&args=${encodeURIComponent(JSON.stringify(['KMB-1-P002']))}`);
+        assert.match(r.data.paket.diterimaPada, /T/, 'peran internal tetap melihat waktu lengkap');
 
         const ledgerMentah = fs.readFileSync(path.join(dataDir, 'mock-ledger.json'), 'utf8');
         const isi = Buffer.from(ledgerMentah).toString() + JSON.parse(ledgerMentah).state.map(([, v]) => Buffer.from(v, 'base64').toString()).join('');
@@ -102,4 +114,19 @@ test('peran salah ditolak chaincode, fungsi dan tipe berkas tidak dikenal ditola
     } finally {
         server.close();
     }
+});
+
+test('kunci penerima per program: NIK sama tidak bisa dikaitkan lintas program, mode global tetap tersedia', () => {
+    const kripto = require('../src/kripto');
+    const nik = '3206010101010001';
+    const k1 = kripto.kunciPenerima('rahasia', nik, 'P1447');
+    const k2 = kripto.kunciPenerima('rahasia', nik, 'P1448');
+    assert.match(k1, /^[0-9a-f]{64}$/);
+    assert.notEqual(k1, k2);
+    assert.equal(kripto.kunciPenerima('rahasia', '3206 0101 0101 0001', 'P1447'), k1, 'deterministik dalam satu program');
+    assert.equal(kripto.kunciPenerima('rahasia', nik, 'P1447', { cache: false }), k1, 'cache tidak mengubah hasil');
+    assert.notEqual(kripto.kunciPenerima('rahasia-lain', nik, 'P1447'), k1);
+    const g1 = kripto.kunciPenerima('rahasia', nik, 'P1447', { mode: 'global' });
+    assert.equal(kripto.kunciPenerima('rahasia', nik, 'P1448', { mode: 'global' }), g1, 'mode global: sama di semua program');
+    assert.throws(() => kripto.kunciPenerima('rahasia', nik, ''), /ID program wajib/);
 });

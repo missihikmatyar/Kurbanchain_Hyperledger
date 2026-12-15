@@ -1,0 +1,46 @@
+id,study,type,relevance,qa_gate_0_5,T1_architecture,T2_validation,T3_security,T4_performance,T5_reproducibility,T6_deployment,te_total_0_6,evidence_basis,evidence_note
+A1,Sidarto & Hamka 2021,Implementation,direct (halal meat / livestock),4.0,0.5,0.5,0.0,0.0,0.5,1.0,2.5,full,HARA PoA chain at one slaughterhouse; observations only; data on request
+A2,Alamsyah et al. 2022,Conceptual,direct (halal meat / livestock),3.5,0.5,0.5,0.0,0.0,0.0,0.0,1.0,full,Avalanche recommended; 3 interviews; vendor TPS figures only
+A3,Akbar et al. 2022,Prototype,direct (halal meat / livestock),3.5,0.0,0.5,0.0,0.0,0.0,0.0,0.5,abstract,46 black-box test cases; platform not stated in abstract
+A4,Susanty et al. 2024,Prototype,direct (halal meat / livestock),4.0,0.5,0.5,0.0,0.0,0.0,0.5,1.5,abstract,PHP web app; Semarang case; consensus still manual
+A5,Attarbashi et al. 2024,Prototype + survey,direct (halal meat / livestock),4.5,0.5,0.5,0.0,0.0,0.0,0.0,1.0,full,"Ethereum/IPFS; survey n=69 convenience, no reliability test"
+A6,Alourani & Khan 2025,Prototype,direct (halal meat / livestock),4.5,0.5,0.5,0.5,0.0,0.0,0.0,1.5,full,Custom Python PoS chain; Nmap/Nessus scans; uptime claim only
+A7,Surjandari et al. 2021,Prototype,direct (halal meat / livestock),5.0,1.0,1.0,0.0,1.0,0.5,0.0,3.5,full,"Fabric 1.4.3, Raft, 3 channels; Caliper 15.8-21.7 TPS invoke; data on request"
+A8,Mansur et al. 2025,Conceptual + simulation,direct (halal meat / livestock),3.0,0.5,0.5,0.0,0.0,0.0,0.5,1.5,full,"Consortium framework; meat shop case, questionnaire reliability r=0.741; system dynamics"
+A9,Zaman et al. 2026,Prototype,direct (halal meat / livestock),4.0,,,,,,,,none,Full text not accessible in Dec 2026; to be scored by second rater
+A10,Rahman et al. 2026,Prototype,direct (halal meat / livestock),5.0,1.0,1.0,1.0,1.0,1.0,0.0,5.0,full,"Fabric 2.5, 3 orgs; Caliper ~275 TPS write; threat model + tamper injection; supplementary code"
+A11,Ferdousi et al. 2020,Prototype,direct (halal meat / livestock),5.0,1.0,0.5,0.5,0.5,0.5,0.0,3.0,full,"Ethereum PoA, 5 contracts; integration tests on 6 nodes; gas charts only"
+A12,Cao et al. 2021,Prototype + focus groups,direct (halal meat / livestock),3.0,0.0,0.5,0.0,0.0,0.0,0.5,1.0,abstract,Design science; consumer focus groups; built with Australian producers
+A13,Cao et al. 2022,Implementation,direct (halal meat / livestock),3.0,0.5,0.5,0.0,0.0,0.0,1.0,2.0,abstract,"Multisignature on STN PoA; live shipment of 92 cattle, ~6000 records"
+A14,Ojugo et al. 2023,Prototype (simulation),direct (halal meat / livestock),3.5,0.5,0.5,0.0,0.5,0.0,0.0,1.5,full,"Fabric + RFID pseudocode; Riverbed simulation ~1,101 TPS, hardware not stated"
+A15,Soesanto et al. 2022,Prototype,direct (halal meat / livestock),3.5,0.0,0.5,0.0,0.0,0.0,0.5,1.0,abstract,"Sidoarjo slaughterhouse case; interviews, n not stated"
+A16,Feitosa e Silva 2026,Prototype (DSR),direct (halal meat / livestock),4.5,0.5,0.5,0.0,0.0,0.5,0.5,2.0,partial,"Fabric via GoLedger on 4 VMs; tested with six actors, no metrics"
+A17,Ahmadi Kaliji et al. 2025,Review (scoping),direct (halal meat / livestock),3.0,,,,,,,,n/a,Not a design study
+B1,Ardhiyansyah et al. 2025,Prototype,analogous (Islamic social finance),4.0,0.5,0.5,0.0,0.5,0.0,0.0,1.5,full,Base L2 testnet; gas US$0.17 vs 12.50 for one simulated distribution
+B2,Biabdillah & Wulandari 2025,Prototype,analogous (Islamic social finance),4.5,0.5,0.5,0.0,0.0,0.0,0.0,1.0,full,EVM contracts; PSSUQ n=8; gas measured but not reported
+B3,Khatiman et al. 2021,Prototype,analogous (Islamic social finance),4.5,0.5,0.5,0.0,0.0,0.0,0.0,1.0,full,Ethereum MVP on localhost; 5 test tasks
+B4,Baiquni & Dirgahayu 2023,Prototype,analogous (Islamic social finance),4.0,0.5,0.5,0.0,0.0,0.0,0.0,1.0,full,Ethereum/Ganache; black-box tests of 9 functions
+B5,Khairi et al. 2022,Prototype,analogous (Islamic social finance),3.5,0.5,0.5,0.0,0.0,0.0,0.5,1.5,full,Fabric backend demo for PPZ-MAIWP; officer interviews; dummy website
+B6,Khairi et al. 2023,Prototype (same project as B5),analogous (Islamic social finance),4.0,0.5,0.5,0.0,0.0,0.0,0.5,1.5,partial,Same system as B5; 4 interviewees
+B7,Noor Lees Ismail et al. 2023,Conceptual + partial prototype,analogous (Islamic social finance),3.5,1.0,0.5,0.0,0.0,0.0,0.0,1.5,partial,"Fabric, 9 data attributes, 8 Go chaincode functions; demonstration only"
+B8,Afifah et al. 2026,"Empirical (survey, n=410)",analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+B9,Juniati & Widiastuti 2026,Empirical (mixed),analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+B10,Mahri et al. 2023,"Empirical (survey, n=145)",analogous (Islamic social finance),4.0,,,,,,,,n/a,Not a design study
+B11,Santoso et al. 2020,"Empirical (survey, n=200)",analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+B12,Sani et al. 2026,Empirical (qualitative),analogous (Islamic social finance),3.5,,,,,,,,n/a,Not a design study
+B13,Wan Mohamed Salleh et al. 2022,"Empirical (pilot survey, n=30)",analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+B14,Rahayu et al. 2025,Review (bibliometric),analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+B15,Susanto et al. 2024,Review (bibliometric),analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+C1,Suryaningsih et al. 2020,Prototype,analogous (Islamic social finance),3.0,0.0,0.5,0.0,0.0,0.0,0.5,1.0,full,Waqf web/Android app; platform not stated; approved by BWI
+C2,Osman & Muharam 2024,Implementation (case),analogous (Islamic social finance),4.0,0.5,0.5,0.0,0.0,0.0,0.5,1.5,full,iBantu PoA tokens with BMH; work in progress; 2 experts
+C3,Kunhibava et al. 2024,Empirical (case study),analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+C4,Megat et al. 2024,"Empirical (survey, n=210)",analogous (Islamic social finance),4.0,,,,,,,,n/a,Not a design study
+C5,Mokthar et al. 2024,"Empirical (survey, n=140)",analogous (Islamic social finance),4.0,,,,,,,,n/a,Not a design study
+C6,Mohaiyadin et al. 2022,Empirical (qualitative),analogous (Islamic social finance),3.0,,,,,,,,n/a,Not a design study
+C7,Zulaikha & Rusmita 2018,Conceptual,analogous (Islamic social finance),3.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,abstract,Literature-based framework
+C8,Khairi et al. 2023,Conceptual (governance),analogous (Islamic social finance),3.0,0.0,0.5,0.0,0.0,0.0,0.5,1.0,partial,Governance framework; Finterra case from public sources; pilots since 2019
+C9,Hasanah et al. 2026,Conceptual,analogous (Islamic social finance),3.0,0.5,0.0,0.0,0.0,0.0,0.0,0.5,partial,Consortium cash-waqf model; no validation by design
+C10,Hamzah et al. 2025,Conceptual,analogous (Islamic social finance),3.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,partial,"Blockchain-AI framework, theoretical"
+C11,Kasmon et al. 2023,Review (SLR),analogous (Islamic social finance),3.5,,,,,,,,n/a,Not a design study
+C12,Abadi et al. 2026,Review (bibliometric),analogous (Islamic social finance),3.5,,,,,,,,n/a,Not a design study
+C13,Hossain et al. 2026,Review (scientometric),analogous (Islamic social finance),4.0,,,,,,,,n/a,Not a design study

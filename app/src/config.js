@@ -20,8 +20,14 @@ function bacaKonfigurasi(argv = process.argv, env = process.env) {
         hmacSecret = 'kunci-demo-jangan-dipakai-di-produksi';
         peringatan = 'HMAC_SECRET tidak diisi; memakai kunci demo. Jangan dipakai untuk data sungguhan.';
     }
+    const modeKunciPenerima = (env.KUNCI_PENERIMA || 'program').toLowerCase();
+    if (!['program', 'global'].includes(modeKunciPenerima)) {
+        throw new Error('KUNCI_PENERIMA harus "program" atau "global"');
+    }
     return {
         mode,
+        modeKunciPenerima,
+        publikRinci: env.PUBLIK_RINCI === '1',
         port,
         dataDir,
         hmacSecret,

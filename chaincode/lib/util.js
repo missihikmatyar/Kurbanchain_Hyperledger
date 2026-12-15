@@ -52,6 +52,26 @@ function waktuTx(ctx) {
     return new Date(waktuTxMs(ctx)).toISOString();
 }
 
+/**
+ * Pemeriksaan kesegaran waktu di sisi endorser. Timestamp transaksi diisi klien
+ * pengirim, jadi klien yang curang bisa memundurkan atau memajukannya. Setiap
+ * peer endorser membandingkannya dengan jam lokalnya sendiri dan menolak
+ * proposal yang menyimpang lebih dari toleransi. Karena endorsement policy
+ * mewajibkan peer dari organisasi lain, transaksi bertanggal palsu baru bisa
+ * lolos bila organisasi lain itu ikut berkolusi. Hasil pemeriksaan tidak masuk
+ * write set, sehingga endorsement tetap deterministik.
+ */
+function wajibWaktuSegar(ctx, jamEndorserMs, toleransiMs) {
+    const tx = waktuTxMs(ctx);
+    const selisih = tx - jamEndorserMs;
+    if (Math.abs(selisih) > toleransiMs) {
+        throw new Error(
+            `Waktu transaksi ditolak: timestamp ${waktuTx(ctx)} menyimpang ${Math.round(selisih / 1000)} s ` +
+            `dari jam endorser ${new Date(jamEndorserMs).toISOString()} (toleransi ${Math.round(toleransiMs / 1000)} s)`
+        );
+    }
+}
+
 function peranPemanggil(ctx) {
     return ctx.clientIdentity.getAttributeValue('kurban.role') || null;
 }
@@ -165,6 +185,7 @@ module.exports = {
     sha256Hex,
     waktuTx,
     waktuTxMs,
+    wajibWaktuSegar,
     pelaku,
     peranPemanggil,
     wajibPeran,

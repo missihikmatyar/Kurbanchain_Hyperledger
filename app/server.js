@@ -49,6 +49,31 @@ function wajibPeran(peran) {
     return peran;
 }
 
+/**
+ * Halaman publik (revisi JOIV, Reviewer A poin 7): di komunitas kecil, jam dan tempat penyerahan
+ * paket bisa mengungkap siapa penerimanya. Untuk peran publik, waktu penerimaan hanya ditampilkan
+ * sebagai tanggal (WIB) dan lokasi penyerahan tidak ditampilkan; titik distribusi tetap ada.
+ * Anggota konsorsium tetap memegang waktu lengkap di ledger. PUBLIK_RINCI=1 menonaktifkan ini.
+ */
+const tanggalWib = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 10) : iso);
+function kasarkanPublik(fn, d) {
+    if (!d || typeof d !== 'object') {
+        return d;
+    }
+    if (fn === 'verifikasiPaket' && d.paket) {
+        d.paket.diterimaPada = tanggalWib(d.paket.diterimaPada);
+        d.paket.lokasiPenerimaan = null;
+    }
+    if (fn === 'lacakKurban' && Array.isArray(d.linimasa)) {
+        for (const e of d.linimasa) {
+            if (['SEMUA_PAKET_DITERIMA', 'PAKET_SEBAGIAN_DITERIMA'].includes(e.aksi)) {
+                e.waktu = tanggalWib(e.waktu);
+            }
+        }
+    }
+    return d;
+}
+
 function buatAplikasi(cfg, ledger) {
     const app = express();
     const dirBerkas = path.join(cfg.dataDir, 'berkas');
@@ -94,16 +119,30 @@ function buatAplikasi(cfg, ledger) {
     });
 
     // Penerimaan: NIK diubah menjadi HMAC di server dan tidak disimpan maupun dicatat di log.
-    app.post('/api/penerimaan', express.json({ limit: '20kb' }), async (req, res) => {
-        const { paketId, nik, lokasi } = req.body || {};
-        let kunci;
+    // Mode kunci per program memakai program yang dipilih di layar panitia (programId).
+    const modeKunci = cfg.modeKunciPenerima || 'program';
+    const kunciDariNik = (nik, programId) => {
         try {
-            kunci = kripto.kunciPenerima(cfg.hmacSecret, nik);
+            return kripto.kunciPenerima(cfg.hmacSecret, nik, programId, { mode: modeKunci });
         } catch (e) {
             throw new GalatPengguna(e.message);
         }
+    };
+    app.post('/api/penerimaan', express.json({ limit: '20kb' }), async (req, res) => {
+        const { paketId, nik, lokasi, programId } = req.body || {};
+        const kunci = kunciDariNik(nik, programId);
         const { hasil, txId } = await ledger.submit('panitia', 'catatPenerimaan', [paketId, kunci, lokasi || '']);
         res.json({ txId, hasil: parseJson(hasil) });
+    });
+
+    // Cek kelayakan penerima sebelum paket diserahkan (jumlah paket yang sudah diterima di program ini).
+    app.post('/api/penerimaan/cek', express.json({ limit: '20kb' }), async (req, res) => {
+        const { nik, programId } = req.body || {};
+        if (!programId) {
+            throw new GalatPengguna('ID program wajib diisi');
+        }
+        const kunci = kunciDariNik(nik, programId);
+        res.json(parseJson(await ledger.evaluate('panitia', 'cekPenerima', [programId, kunci])));
     });
 
     app.get('/api/kueri/:fn', async (req, res) => {
@@ -119,8 +158,8 @@ function buatAplikasi(cfg, ledger) {
                 throw new GalatPengguna('args harus array JSON');
             }
         }
-        const hasil = await ledger.evaluate(peran, fn, args);
-        res.json(parseJson(hasil));
+        const hasil = parseJson(await ledger.evaluate(peran, fn, args));
+        res.json(peran === 'publik' && !cfg.publikRinci ? kasarkanPublik(fn, hasil) : hasil);
     });
 
     // Unggah bukti (foto, video, PDF): disimpan off-chain, dikembalikan hash SHA-256 dan URI-nya.
@@ -195,4 +234,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { buatAplikasi, buatLedger };
+module.exports = { kasarkanPublik, buatAplikasi, buatLedger };

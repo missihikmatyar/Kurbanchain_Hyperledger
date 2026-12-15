@@ -1,0 +1,44 @@
+[
+ {
+  "label": "pemanasan",
+  "beban": "akad",
+  "tps": 50,
+  "durasi": 20
+ },
+ {
+  "label": "akad-400tps",
+  "beban": "akad",
+  "tps": 400,
+  "durasi": 60
+ },
+ {
+  "label": "akad-800tps",
+  "beban": "akad",
+  "tps": 800,
+  "durasi": 60
+ },
+ {
+  "label": "akad-1600tps",
+  "beban": "akad",
+  "tps": 1600,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-400tps",
+  "beban": "penerimaan",
+  "tps": 400,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-800tps",
+  "beban": "penerimaan",
+  "tps": 800,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-1600tps",
+  "beban": "penerimaan",
+  "tps": 1600,
+  "durasi": 60
+ }
+]

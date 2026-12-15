@@ -1,0 +1,251 @@
+{
+ "rater2_file": "rater2_ai.csv",
+ "studies": 28,
+ "missing_rater2": [],
+ "dimensions": {
+  "T1_architecture": {
+   "agreement": 0.5357142857142857,
+   "kappa": 0.16321839080459763,
+   "kappa_linear": 0.27490039840637415,
+   "rater1_dist": {
+    "0.0": 7,
+    "0.5": 17,
+    "1.0": 4
+   },
+   "rater2_dist": {
+    "0.0": 1,
+    "0.5": 18,
+    "1.0": 9
+   }
+  },
+  "T2_validation": {
+   "agreement": 1.0,
+   "kappa": 1.0,
+   "kappa_linear": 1.0,
+   "rater1_dist": {
+    "0.0": 3,
+    "0.5": 23,
+    "1.0": 2
+   },
+   "rater2_dist": {
+    "0.0": 3,
+    "0.5": 23,
+    "1.0": 2
+   }
+  },
+  "T3_security": {
+   "agreement": 0.8571428571428571,
+   "kappa": 0.3636363636363635,
+   "kappa_linear": 0.4399999999999998,
+   "rater1_dist": {
+    "0.0": 25,
+    "0.5": 2,
+    "1.0": 1
+   },
+   "rater2_dist": {
+    "0.0": 24,
+    "0.5": 4,
+    "1.0": 0
+   }
+  },
+  "T4_performance": {
+   "agreement": 0.9285714285714286,
+   "kappa": 0.8014184397163121,
+   "kappa_linear": 0.8486486486486488,
+   "rater1_dist": {
+    "0.0": 23,
+    "0.5": 3,
+    "1.0": 2
+   },
+   "rater2_dist": {
+    "0.0": 21,
+    "0.5": 5,
+    "1.0": 2
+   }
+  },
+  "T5_reproducibility": {
+   "agreement": 0.9285714285714286,
+   "kappa": 0.7647058823529413,
+   "kappa_linear": 0.802816901408451,
+   "rater1_dist": {
+    "0.0": 23,
+    "0.5": 4,
+    "1.0": 1
+   },
+   "rater2_dist": {
+    "0.0": 23,
+    "0.5": 4,
+    "1.0": 1
+   }
+  },
+  "T6_deployment": {
+   "agreement": 0.9285714285714286,
+   "kappa": 0.871559633027523,
+   "kappa_linear": 0.8870967741935485,
+   "rater1_dist": {
+    "0.0": 16,
+    "0.5": 10,
+    "1.0": 2
+   },
+   "rater2_dist": {
+    "0.0": 14,
+    "0.5": 12,
+    "1.0": 2
+   }
+  }
+ },
+ "pooled": {
+  "pairs": 168,
+  "agreement": 0.8630952380952381,
+  "kappa": 0.7553811091415548,
+  "kappa_linear": 0.7897714907508162,
+  "kappa_ci95": [
+   0.6692464358452139,
+   0.8276507151047011
+  ],
+  "kappa_linear_ci95": [
+   0.707317073170732,
+   0.8529897909577053
+  ]
+ },
+ "disagreements": [
+  {
+   "id": "A1",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "A10",
+   "dimension": "T3_security",
+   "rater1": 1.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A12",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A13",
+   "dimension": "T4_performance",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A15",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A16",
+   "dimension": "T5_reproducibility",
+   "rater1": 0.5,
+   "rater2": 0.0
+  },
+  {
+   "id": "A2",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "A2",
+   "dimension": "T5_reproducibility",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A2",
+   "dimension": "T6_deployment",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A3",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A5",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "A6",
+   "dimension": "T3_security",
+   "rater1": 0.5,
+   "rater2": 0.0
+  },
+  {
+   "id": "A6",
+   "dimension": "T6_deployment",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A7",
+   "dimension": "T3_security",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "A8",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "A8",
+   "dimension": "T4_performance",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "B3",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "B7",
+   "dimension": "T1_architecture",
+   "rater1": 1.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "C1",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "C10",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "C2",
+   "dimension": "T1_architecture",
+   "rater1": 0.5,
+   "rater2": 1.0
+  },
+  {
+   "id": "C8",
+   "dimension": "T1_architecture",
+   "rater1": 0.0,
+   "rater2": 0.5
+  },
+  {
+   "id": "C9",
+   "dimension": "T3_security",
+   "rater1": 0.0,
+   "rater2": 0.5
+  }
+ ]
+}

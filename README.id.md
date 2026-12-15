@@ -1,5 +1,7 @@
 # KurbanChain
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23763009.svg)](https://doi.org/10.5281/zenodo.23763009)
+
 [English](README.md) | Bahasa Indonesia
 
 Prototipe sistem ketertelusuran kurban berbasis Hyperledger Fabric: dari akad
@@ -13,6 +15,12 @@ A. Sudiarjo, F. Ardigurnita; dikirim ke JOIV: International Journal on Informati
 Visualization). Prototipe ini adalah artefak Design Science Research yang dirancang
 dari temuan kajian literatur sistematis tentang blockchain untuk transparansi dan
 ketertelusuran kurban.
+
+## Versi 1.1.0
+
+Versi 1.1.0 menambahkan jaringan tiga organisasi dengan dewan syariah independen, pemeriksaan jam di
+endorser, rangkaian uji keamanan (62 uji), kunci penerima per program, halaman publik yang lebih kasar,
+baseline PostgreSQL, serta benchmark dan analisis revisi. Rinciannya di [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Isi folder
 
@@ -161,8 +169,13 @@ Kode sumber dirilis dengan [Lisensi MIT](LICENSE). Data hasil uji di
 
 ## Sitasi
 
-Bila memakai perangkat lunak atau data ini, sitasi sesuai [`CITATION.cff`](CITATION.cff)
-dan sitasi artikelnya setelah terbit.
+Bila memakai perangkat lunak atau data ini, sitasi rilis arsipnya, dan sitasi artikelnya setelah terbit:
+
+> M. Hikmatyar, A. Sudiarjo, and F. Ardigurnita, "KurbanChain: Hyperledger Fabric traceability system for qurban
+> (source code and benchmark data)," version 1.0.0, Zenodo, 2026, doi: 10.5281/zenodo.23763009.
+
+Repositori: <https://github.com/missihikmatyar/Kurbanchain_Hyperledger>. Metadata sitasi ada di
+[`CITATION.cff`](CITATION.cff).
 
 ## Ucapan terima kasih
 

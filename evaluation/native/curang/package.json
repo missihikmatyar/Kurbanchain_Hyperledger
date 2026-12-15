@@ -1,0 +1,8 @@
+{
+  "name": "kurban-chaincode-termodifikasi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KHUSUS UJI KOLUSI: chaincode KurbanChain dengan pemeriksaan peran dan waktu dilewati",
+  "main": "index.js",
+  "license": "MIT"
+}

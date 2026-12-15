@@ -1,0 +1,28 @@
+{
+  "mode": "kolusi",
+  "organisasi": 2,
+  "policy": "AND2",
+  "chaincodeTermodifikasi": [
+    1,
+    2
+  ],
+  "waktu": "2026-12-14T11:43:34.558Z",
+  "detik": 28,
+  "lulus": 1,
+  "jumlah": 1,
+  "hasil": [
+    {
+      "id": "K03",
+      "skenario": "Penyembelihan bertanggal mundur 3 hari, di-endorse Org1+Org2 yang menjalankan chaincode termodifikasi",
+      "harapan": "VALID",
+      "status": "VALID",
+      "pesan": null,
+      "lulus": true
+    },
+    {
+      "id": "K03-status",
+      "skenario": "Status KH2-MXN7EK5P setelah K03",
+      "status": "DISEMBELIH"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+ "lifecyclePolicy": "ALL Endorsement",
+ "organisasi": 3,
+ "policyAwal": "AND('Org1MSP.peer','Org2MSP.peer','Org3MSP.peer')",
+ "percobaan": "Org1 dan Org2 approve dan commit definisi baru (sequence 2) dengan policy OutOf(2,'Org1MSP.peer','Org2MSP.peer','Org3MSP.peer'), tanpa Org3",
+ "kesiapan": {
+  "approvals": {
+   "Org1MSP": true,
+   "Org2MSP": true,
+   "Org3MSP": false
+  }
+ },
+ "hasil": "REJECTED",
+ "sequenceSetelah": "1",
+ "pesan": "85c7e5976f20a8bd48654e85db0a0] committed with status (ENDORSEMENT_POLICY_FAILURE) at localhost:9051 2026-12-15 12:06:23.079 WIB 0002 INFO [chaincodeCmd] ClientWait -> txid [80d15e11472de88e83c1563f17a9c9780f485c7e5976f20a8bd48654e85db0a0] committed with status (ENDORSEMENT_POLICY_FAILURE) at localhost:7051 Error: transaction invalidated with status (ENDORSEMENT_POLICY_FAILURE) "
+}

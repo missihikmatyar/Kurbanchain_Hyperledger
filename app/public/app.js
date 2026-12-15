@@ -10,7 +10,16 @@ const isi = document.getElementById('isi');
 const esc = (v) => String(v === undefined || v === null ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const rupiah = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
-const tgl = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+const tgl = (iso) => {
+    if (!iso) {
+        return '-';
+    }
+    // Tanggal saja (halaman publik menyembunyikan jam penerimaan).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        return new Date(`${iso}T12:00:00+07:00`).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+    }
+    return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+};
 const pendek = (h) => (h ? `${h.slice(0, 10)}…` : '-');
 const acak = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 
@@ -523,7 +532,7 @@ async function halPanitia() {
                     <div id="pemindai"></div>
                     <label class="f">NIK penerima (16 digit)<input name="nik" inputmode="numeric" pattern="\\d{16}" maxlength="16" required autocomplete="off"></label>
                     <label class="f">Lokasi penyerahan<input name="lokasi" placeholder="RW 05"></label>
-                    <p class="kosong">NIK diubah menjadi HMAC di server dan tidak disimpan di mana pun.</p>
+                    <p class="kosong">NIK diubah menjadi HMAC dengan kunci khusus program ini di server dan tidak disimpan di mana pun.</p>
                     <button type="submit">Catat diterima</button>
                 </form>
             </div>
@@ -562,7 +571,7 @@ async function halPanitia() {
     document.getElementById('pindai').addEventListener('click', () => bukaPemindai(document.getElementById('paket-id')).catch((e) => toast(e.message, true)));
     const fTerima = document.getElementById('f-terima');
     pasangForm(fTerima, async (v) => {
-        const r = await postJson('/api/penerimaan', { paketId: v.paketId.trim(), nik: v.nik, lokasi: v.lokasi });
+        const r = await postJson('/api/penerimaan', { paketId: v.paketId.trim(), nik: v.nik, lokasi: v.lokasi, programId: S.programId });
         fTerima.paketId.value = '';
         fTerima.nik.value = '';
         toast(`Paket ${r.hasil.id} diterima`);

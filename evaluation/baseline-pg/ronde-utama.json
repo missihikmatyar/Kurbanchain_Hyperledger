@@ -1,0 +1,122 @@
+[
+ {
+  "label": "pemanasan",
+  "beban": "akad",
+  "tps": 50,
+  "durasi": 20
+ },
+ {
+  "label": "akad-25tps",
+  "beban": "akad",
+  "tps": 25,
+  "durasi": 60
+ },
+ {
+  "label": "akad-100tps",
+  "beban": "akad",
+  "tps": 100,
+  "durasi": 60
+ },
+ {
+  "label": "akad-150tps",
+  "beban": "akad",
+  "tps": 150,
+  "durasi": 60
+ },
+ {
+  "label": "akad-200tps",
+  "beban": "akad",
+  "tps": 200,
+  "durasi": 60
+ },
+ {
+  "label": "akad-400tps",
+  "beban": "akad",
+  "tps": 400,
+  "durasi": 60
+ },
+ {
+  "label": "akad-800tps",
+  "beban": "akad",
+  "tps": 800,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-50tps",
+  "beban": "penerimaan",
+  "tps": 50,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-100tps",
+  "beban": "penerimaan",
+  "tps": 100,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-150tps",
+  "beban": "penerimaan",
+  "tps": 150,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-400tps",
+  "beban": "penerimaan",
+  "tps": 400,
+  "durasi": 60
+ },
+ {
+  "label": "penerimaan-800tps",
+  "beban": "penerimaan",
+  "tps": 800,
+  "durasi": 60
+ },
+ {
+  "label": "lacak-50tps",
+  "beban": "lacak",
+  "tps": 50,
+  "durasi": 60
+ },
+ {
+  "label": "lacak-250tps",
+  "beban": "lacak",
+  "tps": 250,
+  "durasi": 60
+ },
+ {
+  "label": "lacak-1000tps",
+  "beban": "lacak",
+  "tps": 1000,
+  "durasi": 60
+ },
+ {
+  "label": "lacak-2000tps",
+  "beban": "lacak",
+  "tps": 2000,
+  "durasi": 60
+ },
+ {
+  "label": "verifikasi-100tps",
+  "beban": "verifikasi",
+  "tps": 100,
+  "durasi": 60
+ },
+ {
+  "label": "verifikasi-400tps",
+  "beban": "verifikasi",
+  "tps": 400,
+  "durasi": 60
+ },
+ {
+  "label": "verifikasi-1600tps",
+  "beban": "verifikasi",
+  "tps": 1600,
+  "durasi": 60
+ },
+ {
+  "label": "verifikasi-3200tps",
+  "beban": "verifikasi",
+  "tps": 3200,
+  "durasi": 60
+ }
+]

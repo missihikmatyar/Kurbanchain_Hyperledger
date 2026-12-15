@@ -24,7 +24,8 @@ const DI_JENDELA = MULAI + 2 * 3600 * 1000;
 
 function ledgerBaru(waktuMs = DI_JENDELA) {
     let sekarang = waktuMs;
-    const ledger = new MemoryLedger({ contract: new KurbanContract(), clock: () => sekarang });
+    // Klien jujur: jam endorser sama dengan timestamp transaksi.
+    const ledger = new MemoryLedger({ contract: new KurbanContract(undefined, { jamEndorser: () => sekarang }), clock: () => sekarang });
     ledger.aturWaktu = (ms) => {
         sekarang = ms;
     };
@@ -195,7 +196,7 @@ test('kontrol ganda tetap berlaku walau konsorsium mengizinkan pengawas di organ
             pemeriksa: ['Org2MSP'], rph: ['Org2MSP'], pengawas: ['Org1MSP', 'Org2MSP'],
         },
     };
-    const ledger = new MemoryLedger({ contract: new KurbanContract(longgar), clock: () => DI_JENDELA });
+    const ledger = new MemoryLedger({ contract: new KurbanContract(longgar, { jamEndorser: () => DI_JENDELA }), clock: () => DI_JENDELA });
     await sapiSiapSembelih(ledger);
     const petugas = ID('rph', 'petugas-a');
     await ledger.submit(petugas, 'catatPenyembelihan', ['SAPI-001', 'RPH', 'Juleha', H('v'), '']);
@@ -215,7 +216,7 @@ test('konsorsium tiga organisasi: pengawas hanya sah dari Org3', async () => {
             pemeriksa: ['Org2MSP'], rph: ['Org2MSP'], pengawas: ['Org3MSP'],
         },
     };
-    const ledger = new MemoryLedger({ contract: new KurbanContract(tigaOrg), clock: () => DI_JENDELA });
+    const ledger = new MemoryLedger({ contract: new KurbanContract(tigaOrg, { jamEndorser: () => DI_JENDELA }), clock: () => DI_JENDELA });
     await sapiSiapSembelih(ledger);
     await ledger.submit(rph, 'catatPenyembelihan', ['SAPI-001', 'RPH', 'Juleha', H('v'), '']);
     await gagal(ledger.submit(pengawas, 'sahkanPenyembelihan', ['SAPI-001', 'true', '']), /hanya sah bila diterbitkan Org3MSP/);
@@ -251,7 +252,12 @@ test('satu penerima dibatasi jumlah paket per program, paket tidak bisa diterima
     await ledger.submit(pengawas, 'sahkanPenyembelihan', ['SAPI-001', 'true', '']);
     await ledger.submit(panitia, 'buatPaket', ['SAPI-001', 3, 1000, 'Masjid']);
     const nik = H('3201010101010001');
+    let cek = JSON.parse(await ledger.evaluate(panitia, 'cekPenerima', ['P1448', nik]));
+    assert.deepEqual(cek, { programId: 'P1448', jumlahPaket: 0, batas: 1, bolehMenerima: true });
     await ledger.submit(panitia, 'catatPenerimaan', ['SAPI-001-P001', nik, '']);
+    cek = JSON.parse(await ledger.evaluate(panitia, 'cekPenerima', ['P1448', nik]));
+    assert.deepEqual(cek, { programId: 'P1448', jumlahPaket: 1, batas: 1, bolehMenerima: false });
+    await gagal(ledger.evaluate(publik, 'cekPenerima', ['P1448', nik]), /Akses ditolak/);
     await gagal(ledger.submit(panitia, 'catatPenerimaan', ['SAPI-001-P002', nik, '']), /batas program 1 paket/);
     await gagal(ledger.submit(panitia, 'catatPenerimaan', ['SAPI-001-P001', H('lain'), '']), /sudah diterima/);
     await gagal(ledger.submit(panitia, 'catatPenerimaan', ['SAPI-001-P002', '3201010101010001', '']), /hash SHA-256/);
@@ -316,4 +322,54 @@ test('input tidak valid ditolak dengan pesan jelas', async () => {
     await gagal(ledger.submit(lembaga, 'buatProgram', ['P1448', 'Lagi', 1448, new Date(MULAI).toISOString(), new Date(AKHIR).toISOString(), 1, '']), /sudah ada/);
     await gagal(ledger.submit(lembaga, 'catatAkad', ['K-1', 'P1448', H('a'), 'ayam', 1, 1000]), /tidak diatur/);
     await gagal(ledger.submit(lembaga, 'catatAkad', ['K-1', 'TIDAK-ADA', H('a'), 'sapi', 1, 1000]), /Program TIDAK-ADA tidak ditemukan/);
+});
+
+// ----- Pemeriksaan kesegaran waktu di endorser (revisi JOIV, Reviewer B poin F5) -----
+
+async function sampaiSiapSembelih(ledger) {
+    await siapkanProgram(ledger);
+    await ledger.submit(peternak, 'daftarkanHewan', ['KAMBING-9', 'P1448', 'kambing', 14, 30]);
+    await ledger.submit(pemeriksa, 'catatPemeriksaan', ['KAMBING-9', 'true', 'Sehat', H('skkh')]);
+    await ledger.submit(lembaga, 'catatAkad', ['K-9', 'P1448', H('kontak'), 'kambing', 1, 3000000]);
+    await ledger.submit(lembaga, 'konfirmasiPembayaran', ['K-9', H('bayar')]);
+    await ledger.submit(lembaga, 'tetapkanHewan', ['K-9', 'KAMBING-9']);
+}
+
+test('timestamp mundur atau maju melewati toleransi ditolak endorser, walau berada di jendela sembelih', async () => {
+    // Jam endorser sesudah jendela sembelih; klien curang memundurkan timestamp ke dalam jendela.
+    const jamEndorser = AKHIR + 2 * 24 * 3600 * 1000;
+    let jamKlien = jamEndorser;
+    const ledger = new MemoryLedger({ contract: new KurbanContract(undefined, { jamEndorser: () => jamEndorser }), clock: () => jamKlien });
+    await sampaiSiapSembelih(ledger);
+    jamKlien = DI_JENDELA; // mundur lebih dari dua hari
+    await gagal(ledger.submit(rph, 'catatPenyembelihan', ['KAMBING-9', 'RPH', 'Juleha', H('v'), '']), /Waktu transaksi ditolak/);
+    jamKlien = jamEndorser + 3600 * 1000; // maju satu jam
+    await gagal(ledger.submit(rph, 'catatPenyembelihan', ['KAMBING-9', 'RPH', 'Juleha', H('v'), '']), /Waktu transaksi ditolak/);
+    jamKlien = jamEndorser - 60 * 1000; // selisih 60 s masih dalam toleransi 300 s, tetapi di luar jendela
+    await gagal(ledger.submit(rph, 'catatPenyembelihan', ['KAMBING-9', 'RPH', 'Juleha', H('v'), '']), /Di luar waktu penyembelihan/);
+});
+
+test('tanpa pemeriksaan waktu (ablasi versi lama) timestamp mundur lolos pemeriksaan jendela sembelih', async () => {
+    const jamEndorser = AKHIR + 2 * 24 * 3600 * 1000;
+    let jamKlien = jamEndorser;
+    const ledger = new MemoryLedger({
+        contract: new KurbanContract(undefined, { jamEndorser: () => jamEndorser, cekWaktu: false }),
+        clock: () => jamKlien,
+    });
+    await sampaiSiapSembelih(ledger);
+    jamKlien = DI_JENDELA;
+    const { hasil } = await ledger.submit(rph, 'catatPenyembelihan', ['KAMBING-9', 'RPH', 'Juleha', H('v'), '']);
+    assert.equal(JSON.parse(hasil).status, 'DISEMBELIH');
+});
+
+test('selisih jam dalam toleransi diterima dan toleransi diatur konsorsium', async () => {
+    let jamKlien = DI_JENDELA + 200 * 1000; // klien 200 s lebih cepat dari endorser
+    const ledger = new MemoryLedger({ contract: new KurbanContract(undefined, { jamEndorser: () => DI_JENDELA }), clock: () => jamKlien });
+    await sampaiSiapSembelih(ledger);
+    const { hasil } = await ledger.submit(rph, 'catatPenyembelihan', ['KAMBING-9', 'RPH', 'Juleha', H('v'), '']);
+    assert.equal(JSON.parse(hasil).status, 'DISEMBELIH');
+    const ketat = { ...require('../lib/konsorsium.json'), toleransiWaktuDetik: 60 };
+    jamKlien = DI_JENDELA + 200 * 1000;
+    const ledger2 = new MemoryLedger({ contract: new KurbanContract(ketat, { jamEndorser: () => DI_JENDELA }), clock: () => jamKlien });
+    await gagal(siapkanProgram(ledger2), /toleransi 60 s/);
 });
