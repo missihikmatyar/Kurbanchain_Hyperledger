@@ -25,12 +25,12 @@ baseline, and the revision benchmarks and analyses. See [`CHANGELOG.md`](CHANGEL
 
 | Path | Contents |
 | --- | --- |
-| `chaincode/` | Node.js chaincode (fabric-contract-api 2.5): 10 write and 14 query functions, 19 unit tests; `lib/konsorsium.json` binds roles to organizations |
+| `chaincode/` | Node.js chaincode (fabric-contract-api 2.5): 10 write and 15 query functions, 22 unit tests; `lib/konsorsium.json` binds roles to organizations |
 | `chaincode/test-support/` | In-memory ledger that reproduces the Fabric semantics the chaincode relies on (used by the unit tests and the demo mode) |
-| `app/` | Web application (Express + Fabric Gateway): a page per role, QR labels, donor tracking, parcel verification; 2 integration tests and a smoke test |
+| `app/` | Web application (Express + Fabric Gateway): a page per role, QR labels, donor tracking, parcel verification; 3 integration tests and a smoke test |
 | `network/native/` | `jaringan-native.sh`: Fabric 2.5.14 as native processes without Docker (Raft orderer, one peer per organization, Fabric CA with role attributes, chaincode-as-a-service). Used for all measurements in the paper |
 | `network/jaringan.sh` | Alternative setup on the Docker-based fabric-samples test-network, including the optional Org3 |
-| `evaluation/caliper/` | Hyperledger Caliper 0.6 workloads and benchmark definitions (`benchmarks/kurban-v2*.yaml` are the ones used in the paper) |
+| `evaluation/caliper/` | Hyperledger Caliper 0.6 workloads and benchmark definitions (`benchmarks/kurban-v2*.yaml` and `kurban-v3-*.yaml` are the ones used in the paper) |
 | `evaluation/native/` | Experiment runners, resource sampler, contention and data-volume tests |
 | `evaluation/caliper/hasil/` | Raw results of every experiment reported in the paper (see [data dictionary](evaluation/caliper/hasil/README.md)) |
 | `analysis/` | Scripts that summarize the raw results (means and 95% confidence intervals) and recreate the paper's performance figures ([details](analysis/README.md)) |
@@ -66,7 +66,7 @@ The demo mode runs the same chaincode on the in-memory ledger, so the whole flow
 Windows, macOS, or Linux.
 
 ```bash
-cd chaincode && npm install && npm test      # 19 unit tests
+cd chaincode && npm install && npm test      # 22 unit tests
 cd ../app && npm install && npm test         # integration tests (also installs the chaincode dependencies)
 npm start                                    # http://localhost:3000
 ```

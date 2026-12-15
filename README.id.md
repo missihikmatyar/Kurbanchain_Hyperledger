@@ -26,7 +26,7 @@ baseline PostgreSQL, serta benchmark dan analisis revisi. Rinciannya di [`CHANGE
 
 | Folder | Isi |
 | --- | --- |
-| `chaincode/` | Chaincode Node.js (fabric-contract-api 2.5), 24 fungsi transaksi (10 tulis, 14 kueri), 19 unit test; `lib/konsorsium.json` mengikat peran ke organisasi |
+| `chaincode/` | Chaincode Node.js (fabric-contract-api 2.5), 25 fungsi transaksi (10 tulis, 15 kueri), 22 unit test; `lib/konsorsium.json` mengikat peran ke organisasi |
 | `chaincode/test-support/` | Ledger memori yang meniru semantik Fabric, dipakai unit test dan mode demo |
 | `app/` | Aplikasi web (Express + Fabric Gateway): halaman per peran, label QR, pelacakan, verifikasi |
 | `network/native/` | `jaringan-native.sh`: Fabric 2.5.14 sebagai proses biasa tanpa Docker. Dipakai untuk semua pengukuran di naskah |
@@ -49,7 +49,7 @@ lebih baru.
 ```bash
 cd chaincode
 npm install
-npm test            # 19 unit test chaincode
+npm test            # 22 unit test chaincode
 
 cd ../app
 npm install         # sekaligus memasang dependensi chaincode
